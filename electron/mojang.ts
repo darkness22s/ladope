@@ -25,6 +25,8 @@ export interface Vanilla {
   version: Json;
   clientJar: string;
   libraries: Lib[];
+  /** Native jars for Windows (lwjgl.dll and friends). They must be extracted before launch. */
+  nativeJars: string[];
   java: string;
 }
 
@@ -56,6 +58,7 @@ export async function install(root: string, emit: Emit): Promise<Vanilla> {
   const librariesRoot = path.join(root, "libraries");
   const libJobs: Job[] = [];
   const libraries: Lib[] = [];
+  const nativeJars: string[] = [];
   const libList: Json[] = Array.isArray(version?.libraries) ? version.libraries : [];
   for (const lib of libList) {
     if (!rulesAllow(lib.rules)) continue;
@@ -70,6 +73,11 @@ export async function install(root: string, emit: Emit): Promise<Vanilla> {
     const file = path.join(librariesRoot, rel);
     libraries.push({ key: gaKey(str(lib.name) ?? ""), path: file });
     libJobs.push({ url, path: file, sha1: str(artifact.sha1) });
+    // Newer versions list natives as plain libraries named g:a:v:natives-windows, with no `natives` map.
+    const nameClassifier = (str(lib.name) ?? "").split(":")[3] ?? "";
+    if (classifier !== null || nameClassifier.startsWith("natives-windows")) {
+      nativeJars.push(file);
+    }
   }
   await fetchAll(libJobs, (d, t) => emit("Libraries", d, t));
 
@@ -123,6 +131,7 @@ export async function install(root: string, emit: Emit): Promise<Vanilla> {
     version,
     clientJar,
     libraries,
+    nativeJars,
     java: path.join(runtimeRoot, "bin", "javaw.exe"),
   };
 }

@@ -6,6 +6,7 @@ import * as path from "node:path";
 
 import { type Emit, type Json, rulesAllow } from "./download";
 import { type Fabric, install as installFabric } from "./fabric";
+import { extractNatives } from "./natives";
 import { install as installVanilla, type Vanilla } from "./mojang";
 import { cacheDir, instanceDir, MC_VERSION } from "./paths";
 import { loadSettings } from "./settings";
@@ -131,12 +132,19 @@ function spawnGame(
   const args = [
     `-Xmx${settings.ramMb}M`,
     ...jvm.map((a) => substitute(a, vars)),
+    // Explicit, so LWJGL finds lwjgl.dll even if the version JSON leaves this out.
+    `-Djava.library.path=${natives}`,
     mainClass,
     ...game.map((a) => substitute(a, vars)),
   ];
 
   return (async () => {
+    // Native libraries are jars. Extract them into the natives folder before the game starts.
+    // Files are overwritten, not deleted: a game still running may have lwjgl.dll loaded.
     await fs.mkdir(natives, { recursive: true });
+    for (const jar of vanilla.nativeJars) {
+      await extractNatives(jar, natives);
+    }
     // Game output goes to logs/latest.log, so a crash can be read afterwards.
     const logFd = openSync(path.join(gameDir, "logs", "latest.log"), "w");
 

@@ -1,18 +1,56 @@
 {
   "name": "ladope",
-  "private": true,
   "version": "0.1.0",
-  "type": "module",
+  "description": "Ladope Minecraft launcher",
+  "author": "darkness22s",
+  "private": true,
+  "main": "build/electron/main.js",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "tauri": "tauri"
+    "build:ui": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "tsc --noEmit -p tsconfig.json && npm run build:ui && npm run build:electron",
+    "test": "npm run build:electron && node --test build/electron/download.test.js",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis --publish never"
   },
-  "dependencies": {
-    "@tauri-apps/api": "^2.0.0"
+  "build": {
+    "appId": "com.darkness22s.ladope",
+    "productName": "Ladope",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "build/renderer/**/*",
+      "build/electron/**/*",
+      "!build/electron/**/*.test.js",
+      "package.json"
+    ],
+    "artifactName": "${productName}-Setup-${version}.${ext}",
+    "publish": null,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ladope",
+      "uninstallDisplayName": "Ladope"
+    }
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.0.0",
+    "@types/node": "^20.14.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
     "typescript": "^5.4.0",
     "vite": "^5.4.0"
   }

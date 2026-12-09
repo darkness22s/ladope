@@ -4,7 +4,7 @@
 Start Minecraft 1.21.11 on Fabric Loader 0.20.1 with the user's own pack, a Modrinth mod store, always-saved settings and playtime tracking.
 
 ## Architecture
-A Tauri 2 desktop app: Rust core, TypeScript UI. A launcher must start Java and write files, so a local web app would still need a background server. Tauri's installer is about 10 MB, against about 100 MB for Electron.
+An Electron desktop app: a TypeScript main process (download, install, launch, settings) and a TypeScript UI. A launcher must start Java and write files, so a local web app would still need a background server.
 
 ## Installing Minecraft and Fabric (official sources only)
 1. Read `piston-meta.mojang.com/mc/game/version_manifest_v2.json` and fetch the 1.21.11 version JSON.

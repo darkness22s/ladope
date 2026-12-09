@@ -1,9 +1,6 @@
-﻿# Build output
 node_modules/
 dist/
-target/
-src-tauri/target/
-gen/
+build/
 
 # Launcher data and Mojang / third-party game files: never committed
 instances/

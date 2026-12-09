@@ -20,21 +20,11 @@ jobs:
         with:
           node-version: 20
 
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      # The frontend is built first. tauri-build needs ../dist to exist.
-      - name: Install frontend dependencies
+      - name: Install dependencies
         run: npm install
 
-      - name: Typecheck and build the frontend
+      - name: Typecheck and build the UI and the Electron main process
         run: npm run build
 
-      - name: Check the Rust core
-        run: cargo check --manifest-path src-tauri/Cargo.toml
-
-      - name: Run Rust tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Run tests
+        run: npm test

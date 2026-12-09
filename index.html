@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ladope</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <h1>Ladope</h1>
+        <p class="sub">Minecraft 1.21.11 · Fabric 0.20.1</p>
+      </header>
+
+      <section class="card">
+        <label>
+          Player name
+          <input id="username" type="text" maxlength="16" autocomplete="off" />
+        </label>
+        <label>
+          Sign-in
+          <select id="signin" disabled>
+            <option value="offline">Offline (testing)</option>
+          </select>
+          <small>Microsoft sign-in comes in a later release.</small>
+        </label>
+        <label>
+          Memory (MB)
+          <input id="ram" type="number" min="1024" max="65536" step="512" />
+        </label>
+        <label>
+          Java path (optional)
+          <input id="java" type="text" placeholder="Leave empty to use the bundled Java 21" />
+        </label>
+      </section>
+
+      <section class="card play">
+        <button id="play" type="button">Install and play</button>
+        <p id="status" role="status"></p>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

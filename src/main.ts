@@ -1,18 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-
-interface Settings {
-  username: string;
-  ramMb: number;
-  javaPath: string | null;
-  theme: string;
-}
-
-interface Progress {
-  stage: string;
-  done: number;
-  total: number;
-}
+import type { Progress, Settings } from "../electron/types";
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -36,7 +22,7 @@ function show(s: Settings): void {
   javaPath.value = s.javaPath ?? "";
 }
 
-// Every change is saved at once. The Rust side returns the cleaned values.
+// Every change is saved at once. The main process returns the cleaned values.
 async function save(): Promise<void> {
   const next: Settings = {
     username: username.value,
@@ -45,7 +31,7 @@ async function save(): Promise<void> {
     theme,
   };
   try {
-    show(await invoke<Settings>("save_settings", { settings: next }));
+    show(await window.ladope.saveSettings(next));
   } catch (err) {
     status.textContent = `Could not save settings: ${String(err)}`;
   }
@@ -55,7 +41,7 @@ async function start(): Promise<void> {
   play.disabled = true;
   status.textContent = "Preparing...";
   try {
-    const pid = await invoke<number>("play");
+    const pid = await window.ladope.play();
     status.textContent = `Minecraft started (process ${pid}).`;
   } catch (err) {
     status.textContent = `Could not start: ${String(err)}`;
@@ -65,9 +51,9 @@ async function start(): Promise<void> {
 }
 
 async function init(): Promise<void> {
-  show(await invoke<Settings>("get_settings"));
-  await listen<Progress>("install-progress", (e) => {
-    status.textContent = `${e.payload.stage}: ${e.payload.done} / ${e.payload.total}`;
+  show(await window.ladope.getSettings());
+  window.ladope.onInstallProgress((e: Progress) => {
+    status.textContent = `${e.stage}: ${e.done} / ${e.total}`;
   });
   username.addEventListener("change", save);
   ram.addEventListener("change", save);

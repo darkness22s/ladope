@@ -17,6 +17,11 @@ export function cacheDir(): string {
   return path.join(appRoot(), "minecraft");
 }
 
+/** The `pack/` folder shipped with the app: `default-pack.json` and its `overrides/`. */
+export function packDir(): string {
+  return path.join(app.getAppPath(), "pack");
+}
+
 /** Game directory for an instance. Only the default instance exists for now. */
 export function instanceDir(): string {
   return path.join(appRoot(), "instances", DEFAULT_INSTANCE);

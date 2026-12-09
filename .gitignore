@@ -1,0 +1,32 @@
+﻿# Build output
+node_modules/
+dist/
+target/
+src-tauri/target/
+gen/
+
+# Launcher data and Mojang / third-party game files: never committed
+instances/
+*.jar
+*.jar.disabled
+*.zip
+*.mrpack
+runtime/
+jre/
+versions/
+libraries/
+assets/
+logs/
+saves/
+tokens/
+*.token
+accounts.json
+auth*.json
+.env
+.env.*
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

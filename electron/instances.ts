@@ -94,7 +94,7 @@ async function writeInstance(inst: Instance): Promise<void> {
 
 /**
  * Makes sure the Default instance has a readable record. A read error other than "missing" is thrown,
- * so nothing is overwritten. A record that does not parse is moved to instance.json.bad, where its
+ * so nothing is overwritten. A record that does not parse is moved aside as instance.json.bad-<time>, where its
  * playtime history stays under a timestamped name, and a fresh record is written in its place.
  */
 async function ensureDefault(): Promise<void> {
@@ -123,7 +123,6 @@ async function ensureDefault(): Promise<void> {
 
 /** All instances, oldest first. The Default instance is always listed. Other folders without a readable instance.json are skipped. */
 export async function listInstances(): Promise<Instance[]> {
-  // Serialized, so two listings cannot both try to repair the same malformed record.
   await serialized(DEFAULT_INSTANCE, ensureDefault);
   let entries: string[];
   try {

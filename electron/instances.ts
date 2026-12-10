@@ -121,7 +121,7 @@ async function ensureDefault(): Promise<void> {
   });
 }
 
-/** All instances, oldest first. The Default instance is always listed. Other folders without a readable instance.json are skipped. */
+/** All instances, oldest first. The Default instance is always listed. Other folders with a damaged record are listed by folder name. */
 export async function listInstances(): Promise<Instance[]> {
   await serialized(DEFAULT_INSTANCE, ensureDefault).catch(() => undefined); // an unreadable Default must not hide the others
   let entries: string[];
@@ -135,9 +135,9 @@ export async function listInstances(): Promise<Instance[]> {
   for (const entry of entries) {
     if (!ID_PATTERN.test(entry)) continue;
     const inst = await readInstance(entry);
-    if (inst) found.push(inst);
+    // A damaged record still lists under its folder name, so it can be played or removed. Playtime waits for repair.
+    found.push(inst ?? { id: entry, name: entry, createdAt: "", lastPlayed: null, playtimeSeconds: 0, playtimeByDay: {} });
   }
-  if (!found.some((i) => i.id === DEFAULT_INSTANCE)) found.push({ id: DEFAULT_INSTANCE, name: "Default", createdAt: "", lastPlayed: null, playtimeSeconds: 0, playtimeByDay: {} }); // unreadable: plays, playtime waits for repair
   return found.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
@@ -163,10 +163,9 @@ export async function createInstance(rawName: string): Promise<Instance> {
   return inst;
 }
 
-/** Deletes the instance folder. Only folders with a readable instance.json are removed. The Default instance stays. */
+/** Deletes the instance folder, even when its record is damaged. The Default instance stays. */
 export async function removeInstance(id: string): Promise<void> {
   if (id === DEFAULT_INSTANCE) throw new Error("The Default instance cannot be removed.");
-  if ((await readInstance(id)) === null) throw new Error("That instance does not exist.");
   await fs.rm(instancePath(id), { recursive: true, force: true });
 }
 

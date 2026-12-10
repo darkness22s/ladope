@@ -8,7 +8,7 @@ const api: LadopeApi = {
   getSettings: () => ipcRenderer.invoke("settings:get") as Promise<Settings>,
   saveSettings: (settings: Settings) =>
     ipcRenderer.invoke("settings:save", settings) as Promise<Settings>,
-  play: () => ipcRenderer.invoke("game:play") as Promise<number>,
+  play: (instanceId: string) => ipcRenderer.invoke("game:play", instanceId) as Promise<number>,
   onInstallProgress: (listener: (progress: Progress) => void) => {
     ipcRenderer.on("install-progress", (_event, progress: Progress) => listener(progress));
   },

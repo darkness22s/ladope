@@ -18,7 +18,7 @@ export interface Progress {
 export interface LadopeApi {
   getSettings(): Promise<Settings>;
   saveSettings(settings: Settings): Promise<Settings>;
-  play(): Promise<number>;
+  play(instanceId: string): Promise<number>;
   onInstallProgress(listener: (progress: Progress) => void): void;
 }
 

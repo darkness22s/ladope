@@ -46,7 +46,7 @@ export async function play(instanceId: string, report: (progress: Progress) => v
 
   const java = settings.javaPath ?? vanilla.java;
   if (!existsSync(java)) throw new Error(`Java not found at ${java}`);
-  return spawnGame(java, root, instanceId, gameDir, settings, vanilla, fabric);
+  return spawnGame(java, root, gameDir, settings, vanilla, fabric);
 }
 
 /** Folder the native libraries are unpacked to. The game points java.library.path here. */
@@ -95,7 +95,6 @@ const str = (value: unknown): string | null => (typeof value === "string" ? valu
 function spawnGame(
   java: string,
   root: string,
-  instanceId: string,
   gameDir: string,
   settings: Settings,
   vanilla: Vanilla,
@@ -184,7 +183,7 @@ function spawnGame(
         // The game keeps running after the launcher window closes.
         child.unref();
         const pid = child.pid ?? 0;
-        if (pid > 0) trackPlaytime(gameDir, instanceId, pid);
+        if (pid > 0) trackPlaytime(gameDir, pid);
         resolve(pid);
       });
     });

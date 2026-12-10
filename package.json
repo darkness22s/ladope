@@ -9,7 +9,7 @@
     "build:ui": "vite build",
     "build:electron": "tsc -p tsconfig.electron.json",
     "build": "tsc --noEmit -p tsconfig.json && npm run build:ui && npm run build:electron",
-    "test": "npm run build:electron && node --test build/electron/download.test.js build/electron/pack.test.js build/electron/natives.test.js",
+    "test": "npm run build:electron && node --test build/electron/download.test.js build/electron/pack.test.js build/electron/natives.test.js build/electron/playtime.test.js",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis --publish never"
   },

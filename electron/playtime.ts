@@ -3,8 +3,9 @@ import * as path from "node:path";
 
 import { writeAtomic } from "./paths";
 
-// Playtime is kept in the instance's instance.json. Every TICK_MS while the game process is alive,
-// the instance gains TICK_MS / 1000 seconds, so a crash loses at most one tick.
+// Playtime is kept in the instance's instance.json as playtimeByDay: seconds per local day,
+// keyed "YYYY-MM-DD". Every TICK_MS while the game process is alive, today's bucket gains
+// TICK_MS / 1000 seconds, so a crash loses at most one tick. The UI derives the total and the chart.
 const TICK_MS = 60_000;
 const INSTANCE_FILE = "instance.json";
 
@@ -19,8 +20,17 @@ export function isRunning(pid: number): boolean {
   }
 }
 
-/** Adds seconds to the instance record and refreshes lastPlayed. Other fields are kept as they are. */
-export async function addPlaytime(gameDir: string, instanceId: string, seconds: number): Promise<void> {
+/** Local calendar day as "YYYY-MM-DD", the key used by playtimeByDay. */
+export function localDay(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * Adds seconds to today's bucket and refreshes lastPlayed. Every other field of instance.json
+ * is kept as it is, so the UI's name, createdAt and older days are not lost.
+ */
+export async function addPlaytime(gameDir: string, seconds: number, now: Date = new Date()): Promise<void> {
   const file = path.join(gameDir, INSTANCE_FILE);
   let record: Record<string, unknown> = {};
   try {
@@ -29,18 +39,17 @@ export async function addPlaytime(gameDir: string, instanceId: string, seconds: 
       record = parsed as Record<string, unknown>;
     }
   } catch {
-    // No record yet, or unreadable: start a new one.
+    // No record yet, or unreadable: start a new bucket map.
   }
-  const previous = typeof record.playtimeSeconds === "number" ? record.playtimeSeconds : 0;
-  const now = new Date().toISOString();
-  const next = {
-    ...record,
-    id: typeof record.id === "string" ? record.id : instanceId,
-    name: typeof record.name === "string" ? record.name : instanceId,
-    createdAt: typeof record.createdAt === "string" ? record.createdAt : now,
-    playtimeSeconds: previous + seconds,
-    lastPlayed: now,
-  };
+  const byDay: Record<string, number> = {};
+  if (typeof record.playtimeByDay === "object" && record.playtimeByDay !== null) {
+    for (const [day, secs] of Object.entries(record.playtimeByDay as Record<string, unknown>)) {
+      if (typeof secs === "number" && Number.isFinite(secs) && secs >= 0) byDay[day] = secs;
+    }
+  }
+  const key = localDay(now);
+  byDay[key] = (byDay[key] ?? 0) + seconds;
+  const next = { ...record, playtimeByDay: byDay, lastPlayed: now.toISOString() };
   await writeAtomic(file, Buffer.from(JSON.stringify(next, null, 2), "utf8"));
 }
 
@@ -48,15 +57,13 @@ export async function addPlaytime(gameDir: string, instanceId: string, seconds: 
  * Counts playtime for one game process until it exits. Writes are queued so two ticks never
  * overlap. Stops on its own when the process is gone.
  */
-export function trackPlaytime(gameDir: string, instanceId: string, pid: number): void {
+export function trackPlaytime(gameDir: string, pid: number): void {
   let queue: Promise<void> = Promise.resolve();
   const timer = setInterval(() => {
     if (!isRunning(pid)) {
       clearInterval(timer);
       return;
     }
-    queue = queue
-      .then(() => addPlaytime(gameDir, instanceId, TICK_MS / 1000))
-      .catch(() => undefined);
+    queue = queue.then(() => addPlaytime(gameDir, TICK_MS / 1000)).catch(() => undefined);
   }, TICK_MS);
 }

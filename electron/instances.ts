@@ -93,15 +93,21 @@ async function writeInstance(inst: Instance): Promise<void> {
 }
 
 /**
- * Writes the Default instance's record only when the file is missing. A record that exists but
- * cannot be read is left alone, so its playtime history is never replaced.
+ * Makes sure the Default instance has a readable record. A read error other than "missing" is thrown,
+ * so nothing is overwritten. A record that does not parse is moved to instance.json.bad, where its
+ * playtime history stays, and a fresh record is written in its place.
  */
 async function ensureDefault(): Promise<void> {
+  const file = path.join(instancePath(DEFAULT_INSTANCE), "instance.json");
+  let text = "";
   try {
-    await fs.access(path.join(instancePath(DEFAULT_INSTANCE), "instance.json"));
-    return;
+    text = await fs.readFile(file, "utf8");
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+  }
+  if (text !== "") {
+    if (parse(text, DEFAULT_INSTANCE) !== null) return;
+    await fs.rename(file, `${file}.bad`);
   }
   await fs.mkdir(path.join(instancePath(DEFAULT_INSTANCE), "mods"), { recursive: true });
   await writeInstance({
@@ -194,8 +200,8 @@ function serialized(id: string, task: () => Promise<void>): Promise<void> {
   return next;
 }
 
-/** Instance id -> pid of the game whose playtime is being counted. One tracker per instance. */
-const tracking = new Map<string, number>();
+/** Instance id -> live game pids whose playtime is counted together. One timer per instance. */
+const tracking = new Map<string, Set<number>>();
 
 /** True while a tracked game is running. The app stays open until it exits (see main.ts). */
 export function hasTrackedGames(): boolean {
@@ -226,14 +232,19 @@ function isRunning(pid: number): boolean {
  */
 export function trackPlaytime(id: string, pid: number): void {
   if (!(pid > 0)) return;
-  // A second game of the same instance while the first still runs is not counted again.
-  const running = tracking.get(id);
-  if (running !== undefined && isRunning(running)) return;
-  tracking.set(id, pid);
+  // A second game of the same instance joins the running timer. Each tick still adds one minute, not one per game.
+  const live = tracking.get(id);
+  if (live) {
+    live.add(pid);
+    return;
+  }
+  const pids = new Set([pid]);
+  tracking.set(id, pids);
   const timer = setInterval(() => {
-    if (!isRunning(pid)) {
+    for (const p of pids) if (!isRunning(p)) pids.delete(p);
+    if (pids.size === 0) {
       clearInterval(timer);
-      if (tracking.get(id) === pid) tracking.delete(id);
+      tracking.delete(id);
       // The launcher window may have been closed while the game ran. Quit once nothing is left.
       if (!hasTrackedGames() && BrowserWindow.getAllWindows().length === 0) app.quit();
       return;

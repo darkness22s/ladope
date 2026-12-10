@@ -177,6 +177,8 @@ function selectedInstance(): Instance | null {
 }
 
 function renderRail(): void {
+  // The rows are rebuilt on every refresh (a playtime tick causes one), so keep keyboard focus on the same instance.
+  const focusedId = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.id : undefined;
   ui.list.replaceChildren();
   if (instances.length === 0) {
     ui.list.appendChild(h("p", "rail-empty", "No instances yet."));
@@ -185,6 +187,7 @@ function renderRail(): void {
   for (const inst of instances) {
     const row = h("button", "inst-row" + (inst.id === selectedId ? " on" : ""));
     row.type = "button";
+    row.dataset.id = inst.id;
     row.setAttribute("aria-current", String(inst.id === selectedId));
     const main = h("span", "inst-main");
     main.append(h("span", "inst-title", inst.name), h("span", "inst-meta", `${formatDuration(inst.playtimeSeconds)} played`));
@@ -192,6 +195,7 @@ function renderRail(): void {
     row.addEventListener("click", () => select(inst.id));
     ui.list.appendChild(row);
   }
+  if (focusedId) ui.list.querySelector<HTMLElement>(`[data-id="${focusedId}"]`)?.focus();
 }
 
 function renderChart(inst: Instance): void {

@@ -70,9 +70,10 @@ function registerIpc(): void {
   );
 }
 
-function webPreferences(): BrowserWindowConstructorOptions["webPreferences"] {
+// The boot popup gets its own preload, which exposes only the username calls (see preload-boot.ts).
+function webPreferences(preload: string = "preload.js"): BrowserWindowConstructorOptions["webPreferences"] {
   return {
-    preload: path.join(__dirname, "preload.js"),
+    preload: path.join(__dirname, preload),
     contextIsolation: true,
     nodeIntegration: false,
     sandbox: true,
@@ -91,7 +92,7 @@ function createBootWindow(): void {
     fullscreenable: false,
     autoHideMenuBar: true,
     show: false,
-    webPreferences: webPreferences(),
+    webPreferences: webPreferences("preload-boot.js"),
   });
   bootWin.once("ready-to-show", () => bootWin?.show());
   bootWin.on("closed", () => {

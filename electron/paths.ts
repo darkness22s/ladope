@@ -22,8 +22,9 @@ export function packDir(): string {
   return path.join(app.getAppPath(), "pack");
 }
 
-/** Game directory for an instance: `%APPDATA%\Ladope\instances\<id>`. */
+/** Game directory for an instance: `instances/<id>`. The id must be a plain folder name. */
 export function instanceDir(instanceId: string = DEFAULT_INSTANCE): string {
+  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(instanceId)) throw new Error(`invalid instance id: ${instanceId}`);
   return path.join(appRoot(), "instances", instanceId);
 }
 

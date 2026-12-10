@@ -1,80 +1,165 @@
+/* Ladope UI. Ported from Rocket's desktop UI (darkness22s/rocket, desktop/ui/index.html): the same tokens,
+   rail, header, buttons, cards, dialogs, toasts and chart styling. Neutral palette only. The only motion is a
+   short hover/press response and the spinner. */
+
 :root {
+  color-scheme: light;
+  --paper: #fafaf9; --panel: #ffffff; --ink: #1c1c1a; --line: #e4e4e1; --muted: #74746e; --side: #f2f2f0;
+  --hover: rgba(28, 28, 26, 0.06); --press: rgba(28, 28, 26, 0.12);
+  --run: #15803d; --run-bg: #dcfce7; --busy: #b45309; --busy-bg: #fef3c7; --fail: #b91c1c; --fail-bg: #fee2e2;
+  --rc-1: var(--ink); /* chart series (charts) */
+  font-size: 15px;
+}
+
+html.dark {
   color-scheme: dark;
-  font-family: "Segoe UI", system-ui, sans-serif;
-  background: #15171c;
-  color: #e8eaf0;
+  --paper: #0f0f0e; --panel: #171716; --ink: #f2f2f0; --line: #2c2c2a; --muted: #9a9a94; --side: #131312;
+  --hover: rgba(255, 255, 255, 0.07); --press: rgba(255, 255, 255, 0.14);
+  --run-bg: #14361f; --busy-bg: #3b2a0e; --fail-bg: #3d1717; --run: #4ade80; --busy: #fbbf24; --fail: #f87171;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: "DM Sans", system-ui, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); overflow: hidden; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; border: 0; background: none; cursor: pointer; color: inherit; }
+button:disabled { cursor: default; opacity: 0.5; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Startup splash: shown until the instance list has loaded (main.ts). */
+.splash { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--paper); }
+body.booting .splash { display: flex; }
+body.booting .shell { visibility: hidden; }
+.splash-spin { width: 22px; height: 22px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.splash-text { font-size: 14px; }
+
+.shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+
+/* ---------- left rail: brand, New instance, instance list, theme ---------- */
+.rail { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.rail-head { padding: 14px 14px 10px; display: flex; align-items: center; gap: 9px; }
+.rail-logo { width: 24px; height: 24px; flex: none; border-radius: 6px; }
+.brand-name { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.rail-top { padding: 4px 12px 10px; }
+.instances { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.rail-empty { padding: 10px 8px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.rail-foot { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 4px; }
+.rail-foot .spacer { flex: 1; }
+.inst-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; transition: background 0.12s ease; }
+.inst-row:hover { background: var(--hover); }
+.inst-row:active { background: var(--press); }
+.inst-row.on { background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.inst-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.inst-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inst-meta { font-size: 12px; color: var(--muted); }
+
+/* ---------- badges, buttons, alerts, toasts ---------- */
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); background: var(--hover); }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge.st-starting { color: var(--busy); background: var(--busy-bg); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.12s ease, box-shadow 0.12s ease; }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn.primary:hover:not(:disabled) { opacity: 0.88; }
+.btn.primary:active:not(:disabled) { opacity: 0.75; }
+.btn.secondary { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.btn.secondary:hover:not(:disabled) { background: var(--hover); }
+.btn.secondary:active:not(:disabled) { background: var(--press); }
+.btn.danger { background: var(--fail); color: #fff; }
+.btn.ghost { color: var(--muted); padding: 0 8px; }
+.btn.ghost:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.btn.block { width: 100%; }
+
+.icon-btn { width: 30px; height: 30px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); transition: background 0.12s ease, color 0.12s ease; }
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Theme toggle: the sun shows in dark mode, the moon in light mode. */
+.icon-btn svg.ic-sun { display: none; }
+html.dark .icon-btn svg.ic-sun { display: block; }
+html.dark .icon-btn svg.ic-moon { display: none; }
+
+.alert { display: flex; align-items: center; gap: 10px; margin: 0 20px; padding: 9px 12px; border-radius: 8px; font-size: 13px; background: var(--fail-bg); color: var(--fail); }
+.alert span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.alert button { font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 5px; color: inherit; }
+
+/* Toasts: results of actions. Bottom-right, one line each, auto-dismiss. */
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.toast { background: var(--ink); color: var(--paper); padding: 9px 13px; border-radius: 8px; font-size: 13px; max-width: 360px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.toast.err { background: var(--fail); color: #fff; }
+
+/* ---------- main: header, body ---------- */
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; background: var(--paper); }
+.main-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px; text-align: center; color: var(--muted); }
+.empty h2 { font-size: 17px; color: var(--ink); font-weight: 600; }
+.empty p { font-size: 14px; max-width: 360px; line-height: 1.45; }
+
+.detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.detail-head { padding: 40px 20px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; }
+.back-btn { display: none; grid-column: 1 / -1; justify-self: start; margin-left: -8px; }
+.ident { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.main-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spec { grid-column: 1; font-size: 12.5px; color: var(--muted); }
+.actions { grid-column: 2; display: flex; gap: 8px; align-items: center; position: relative; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 210px; background: var(--panel); border-radius: 9px; padding: 5px; box-shadow: 0 0 0 1px var(--line), 0 10px 26px rgba(0, 0, 0, 0.12); z-index: 30; display: flex; flex-direction: column; }
+.menu button { text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.menu button:hover { background: var(--hover); }
+.menu button.danger-text { color: var(--fail); }
+
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 6px 20px 20px; overflow: hidden; }
+.chart-panel { min-height: 0; min-width: 0; background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-title { font-size: 13px; font-weight: 700; }
+.stat-num { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; }
+.rc-svg { width: 100%; height: 160px; display: block; }
+.rc-svg text { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.rc-grid { stroke: var(--line); stroke-width: 1; }
+.rc-note { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+.session { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--panel); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: none; }
+.card-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.label { font-size: 12px; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.input { height: 32px; border-radius: 7px; border: 0; padding: 0 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
+.progress { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.2s ease; }
+.err { font-size: 12.5px; color: var(--fail); min-height: 16px; }
+.actions-row { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- dialogs: create, confirm ---------- */
+.scrim { position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, 0.28); display: none; align-items: center; justify-content: center; padding: 20px; }
+.scrim.on { display: flex; }
+html.dark .scrim { background: rgba(0, 0, 0, 0.5); }
+.dialog { background: var(--panel); border-radius: 12px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0, 0, 0, 0.2); }
+.dialog h3 { font-size: 16px; font-weight: 700; }
+.dialog p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+/* Narrow windows: the session column moves under the chart. */
+@media (max-width: 1100px) {
+  .body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .chart-panel { min-height: 300px; }
+  .session { overflow: visible; }
 }
 
-.shell {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 32px 24px;
-  display: grid;
-  gap: 16px;
+/* Narrow windows: one pane at a time. The instance list shows first; picking one shows its detail with Back. */
+@media (max-width: 720px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell:not(.show-detail) .main { display: none; }
+  .shell.show-detail .rail { display: none; }
+  .back-btn { display: inline-flex; }
+  .detail-head { padding-top: 14px; }
 }
 
-h1 {
-  margin: 0;
-  font-size: 28px;
-}
+/* A startup error shows its page on every width, even when the narrow layout hides the main pane. */
+.shell.has-error .main { display: flex; }
 
-.sub {
-  margin: 4px 0 0;
-  color: #9aa1b2;
-}
-
-.card {
-  background: #1e2128;
-  border: 1px solid #2c313b;
-  border-radius: 10px;
-  padding: 16px;
-  display: grid;
-  gap: 12px;
-}
-
-label {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-
-input,
-select {
-  background: #15171c;
-  color: inherit;
-  border: 1px solid #2c313b;
-  border-radius: 6px;
-  padding: 8px 10px;
-  font: inherit;
-}
-
-small {
-  color: #9aa1b2;
-}
-
-.play button {
-  background: #3d8b4f;
-  color: #fff;
-  border: 0;
-  border-radius: 8px;
-  padding: 12px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.play button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-#status {
-  margin: 0;
-  min-height: 1.2em;
-  color: #9aa1b2;
-}
+/* ---------- boot popup (boot.html) ---------- */
+.boot { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
+.boot-head { display: flex; align-items: center; gap: 10px; }
+.boot-head h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.boot p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.boot form { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.boot .actions-row { margin-top: auto; }

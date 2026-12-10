@@ -14,6 +14,9 @@ const INSTANCE_FILE = "instance.json";
 const queues = new Map<string, Promise<void>>();
 let activeSessions = 0;
 let onIdle: (() => void) | null = null;
+let onWritten: (() => void) | null = null;
+// Game folders with a live timed process. Keyed like the instance file, so removal can check it.
+const playing = new Map<string, number>();
 
 /** Local calendar day as "YYYY-MM-DD", the key used by playtimeByDay. */
 export function localDay(date: Date): string {
@@ -54,6 +57,16 @@ export async function addPlaytime(gameDir: string, seconds: number, now: Date = 
   await writeAtomic(file, Buffer.from(JSON.stringify(next, null, 2), "utf8"));
 }
 
+/** True while a timed game process is running in this game folder. */
+export function isPlaying(gameDir: string): boolean {
+  return (playing.get(folderKey(gameDir)) ?? 0) > 0;
+}
+
+function folderKey(gameDir: string): string {
+  const dir = path.resolve(gameDir);
+  return process.platform === "win32" ? dir.toLowerCase() : dir;
+}
+
 /** True while at least one game process is being timed. */
 export function hasActiveSessions(): boolean {
   return activeSessions > 0;
@@ -62,6 +75,11 @@ export function hasActiveSessions(): boolean {
 /** Calls `listener` when the last timed game process exits. */
 export function onAllSessionsEnded(listener: () => void): void {
   onIdle = listener;
+}
+
+/** Calls `listener` after each playtime tick is saved, so the UI can reload its list and chart. */
+export function onPlaytimeWritten(listener: () => void): void {
+  onWritten = listener;
 }
 
 /**
@@ -73,6 +91,19 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
   const file = path.join(gameDir, INSTANCE_FILE);
   const key = process.platform === "win32" ? file.toLowerCase() : file;
   activeSessions++;
+  const folder = folderKey(gameDir);
+  playing.set(folder, (playing.get(folder) ?? 0) + 1);
+  // The running count drops once, when the process exits, not at the next tick.
+  let released = false;
+  const release = (): void => {
+    if (released) return;
+    released = true;
+    const left = (playing.get(folder) ?? 1) - 1;
+    if (left > 0) playing.set(folder, left);
+    else playing.delete(folder);
+  };
+  child.once("exit", release);
+  if (child.exitCode !== null || child.signalCode !== null) release();
   const timer = setInterval(() => {
     // Captured now, so a write that waits past midnight is still counted on the day of the tick.
     const at = new Date();
@@ -80,6 +111,7 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
     if (child.exitCode !== null || child.signalCode !== null) {
       clearInterval(timer);
       activeSessions--;
+      release();
       if (activeSessions === 0) {
         // Report idle only after this instance's queued writes have finished.
         void (queues.get(key) ?? Promise.resolve()).then(() => {
@@ -91,6 +123,7 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
     const prev = queues.get(key) ?? Promise.resolve();
     const next = prev
       .then(() => addPlaytime(gameDir, TICK_MS / 1000, at))
+      .then(() => onWritten?.())
       .catch(() => undefined);
     queues.set(key, next);
     void next.then(() => {

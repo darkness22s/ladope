@@ -8,7 +8,8 @@ import { type Emit, type Json, rulesAllow } from "./download";
 import { type Fabric, install as installFabric } from "./fabric";
 import { installDefaultPack } from "./pack";
 import { install as installVanilla, type Vanilla } from "./mojang";
-import { cacheDir, instanceDir, MC_VERSION, packDir } from "./paths";
+import { cacheDir, DEFAULT_INSTANCE, instanceDir, MC_VERSION, packDir } from "./paths";
+import { trackPlaytime } from "./instances";
 import { loadSettings } from "./settings";
 import type { Progress, Settings } from "./types";
 
@@ -16,25 +17,28 @@ const LAUNCHER_NAME = "Ladope";
 const LAUNCHER_VERSION = "0.1.0";
 
 /**
- * Installs anything missing, then starts Minecraft. Resolves to the process id.
- * `report` receives install progress.
+ * Installs anything missing, then starts Minecraft for one instance. Resolves to the process id.
+ * `report` receives install progress. Playtime is counted until the game exits.
  */
-export async function play(report: (progress: Progress) => void): Promise<number> {
+export async function play(instanceId: string, report: (progress: Progress) => void): Promise<number> {
   const settings = await loadSettings();
   const root = cacheDir();
-  const gameDir = instanceDir();
+  const gameDir = instanceDir(instanceId);
   await fs.mkdir(path.join(gameDir, "mods"), { recursive: true });
   await fs.mkdir(path.join(gameDir, "logs"), { recursive: true });
 
   const emit: Emit = (stage, done, total) => report({ stage, done, total });
   const vanilla = await installVanilla(root, emit);
   const fabric = await installFabric(root, emit);
-  // The user's mods and resource packs. Skips anything already present with the right hash.
-  await installDefaultPack(packDir(), gameDir, emit);
+  // The shipped pack (mods, resource packs, settings) belongs to the Default instance only.
+  // Other instances start from Fabric alone, so they stay empty until the user adds mods.
+  if (instanceId === DEFAULT_INSTANCE) await installDefaultPack(packDir(), gameDir, emit);
 
   const java = settings.javaPath ?? vanilla.java;
   if (!existsSync(java)) throw new Error(`Java not found at ${java}`);
-  return spawnGame(java, root, gameDir, settings, vanilla, fabric);
+  const pid = await spawnGame(java, root, gameDir, settings, vanilla, fabric);
+  if (pid > 0) trackPlaytime(instanceId, pid);
+  return pid;
 }
 
 /** Offline UUID, the same way Minecraft derives it: MD5 of "OfflinePlayer:<name>", as a version 3 UUID. */

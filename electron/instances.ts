@@ -1,0 +1,202 @@
+// Instances: each one is a separate game folder under %APPDATA%\Ladope\instances\<id>\,
+// with its own mods and logs. Its metadata lives in instance.json next to them.
+import { randomBytes } from "node:crypto";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+
+import { appRoot, DEFAULT_INSTANCE, writeAtomic } from "./paths";
+import type { Instance } from "./types";
+
+const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const NAME_MAX = 32;
+const TICK_MS = 60_000;
+
+/** `instances/` under the launcher data folder. */
+function instancesRoot(): string {
+  return path.join(appRoot(), "instances");
+}
+
+/** Game folder for an instance id. The id is checked first, so it cannot point outside instances/. */
+export function instancePath(id: string): string {
+  if (!ID_PATTERN.test(id)) throw new Error(`invalid instance id: ${id}`);
+  return path.join(instancesRoot(), id);
+}
+
+/** Trims the name, collapses spaces and drops characters that are not letters, digits, space, _ or -. */
+export function cleanName(input: string): string {
+  const name = String(input ?? "")
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!name) throw new Error("Give the instance a name.");
+  return Array.from(name).slice(0, NAME_MAX).join("");
+}
+
+/** Lowercase slug of the name, plus a random suffix so two instances can share a name. */
+function newId(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 24)
+    .replace(/-+$/, "");
+  return `${slug || "instance"}-${randomBytes(3).toString("hex")}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Checks the fields of instance.json. Returns null when the file is not usable. */
+function parse(text: string, id: string): Instance | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(raw)) return null;
+  const byDay: Record<string, number> = {};
+  if (isRecord(raw.playtimeByDay)) {
+    for (const [day, secs] of Object.entries(raw.playtimeByDay)) {
+      if (typeof secs === "number" && Number.isFinite(secs) && secs >= 0) byDay[day] = secs;
+    }
+  }
+  if (typeof raw.name !== "string" || typeof raw.createdAt !== "string") return null;
+  return {
+    id,
+    name: raw.name,
+    createdAt: raw.createdAt,
+    lastPlayed: typeof raw.lastPlayed === "string" ? raw.lastPlayed : null,
+    playtimeSeconds: Object.values(byDay).reduce((sum, s) => sum + s, 0),
+    playtimeByDay: byDay,
+  };
+}
+
+async function readInstance(id: string): Promise<Instance | null> {
+  let text: string;
+  try {
+    text = await fs.readFile(path.join(instancePath(id), "instance.json"), "utf8");
+  } catch {
+    return null;
+  }
+  return parse(text, id);
+}
+
+async function writeInstance(inst: Instance): Promise<void> {
+  // playtimeSeconds is derived from the per-day buckets, so only the buckets are stored.
+  const { playtimeSeconds: _derived, id: _id, ...stored } = inst;
+  const text = JSON.stringify(stored, null, 2);
+  await writeAtomic(path.join(instancePath(inst.id), "instance.json"), Buffer.from(text, "utf8"));
+}
+
+/** Writes the Default instance's record if it is missing. The shipped pack installs into its folder. */
+async function ensureDefault(): Promise<void> {
+  if ((await readInstance(DEFAULT_INSTANCE)) !== null) return;
+  await fs.mkdir(path.join(instancePath(DEFAULT_INSTANCE), "mods"), { recursive: true });
+  await writeInstance({
+    id: DEFAULT_INSTANCE,
+    name: "Default",
+    createdAt: new Date().toISOString(),
+    lastPlayed: null,
+    playtimeSeconds: 0,
+    playtimeByDay: {},
+  });
+}
+
+/** All instances, oldest first. The Default instance is always listed. Other folders without a readable instance.json are skipped. */
+export async function listInstances(): Promise<Instance[]> {
+  await ensureDefault();
+  let entries: string[];
+  try {
+    entries = await fs.readdir(instancesRoot());
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+  const found: Instance[] = [];
+  for (const entry of entries) {
+    if (!ID_PATTERN.test(entry)) continue;
+    const inst = await readInstance(entry);
+    if (inst) found.push(inst);
+  }
+  return found.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Creates the folder and its instance.json. The name is checked before any file is written. */
+export async function createInstance(rawName: string): Promise<Instance> {
+  const name = cleanName(rawName);
+  let id = newId(name);
+  for (let attempt = 0; attempt < 5 && (await readInstance(id)) !== null; attempt++) {
+    id = newId(name);
+  }
+  const dir = instancePath(id);
+  await fs.mkdir(path.join(dir, "mods"), { recursive: true });
+  await fs.mkdir(path.join(dir, "logs"), { recursive: true });
+  const inst: Instance = {
+    id,
+    name,
+    createdAt: new Date().toISOString(),
+    lastPlayed: null,
+    playtimeSeconds: 0,
+    playtimeByDay: {},
+  };
+  await writeInstance(inst);
+  return inst;
+}
+
+/** Deletes the instance folder. Only folders with a readable instance.json are removed. The Default instance stays. */
+export async function removeInstance(id: string): Promise<void> {
+  if (id === DEFAULT_INSTANCE) throw new Error("The Default instance cannot be removed.");
+  if ((await readInstance(id)) === null) throw new Error("That instance does not exist.");
+  await fs.rm(instancePath(id), { recursive: true, force: true });
+}
+
+/** Local day key, "YYYY-MM-DD", for the playtime buckets. */
+export function dayKey(at: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+/**
+ * Adds played seconds to the day of `at` and sets lastPlayed. The launcher calls this
+ * every minute while the game runs, so a crash loses at most that minute.
+ */
+export async function addPlaytime(id: string, seconds: number, at: Date): Promise<void> {
+  const inst = await readInstance(id);
+  if (!inst) throw new Error("That instance does not exist.");
+  const add = Math.min(Math.max(Math.trunc(seconds), 0), 3600);
+  const key = dayKey(at);
+  inst.playtimeByDay[key] = (inst.playtimeByDay[key] ?? 0) + add;
+  inst.lastPlayed = at.toISOString();
+  await writeInstance(inst);
+}
+
+/** True if a process with this id is alive. On Windows, signal 0 only checks that it exists. */
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    // EPERM: the process exists but belongs to someone else.
+    return (err as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/**
+ * Counts playtime for one game process: a tick every minute until the process exits.
+ * Ticks are queued so two writes never overlap. A failed write is skipped, not fatal.
+ */
+export function trackPlaytime(id: string, pid: number): void {
+  if (!(pid > 0)) return;
+  let queue: Promise<void> = Promise.resolve();
+  const timer = setInterval(() => {
+    if (!isRunning(pid)) {
+      clearInterval(timer);
+      return;
+    }
+    queue = queue
+      .then(() => addPlaytime(id, TICK_MS / 1000, new Date()))
+      .catch(() => undefined);
+  }, TICK_MS);
+}

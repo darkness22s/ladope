@@ -7,7 +7,7 @@ import type { Settings } from "./types";
 const DEFAULT_RAM_MB = 4096;
 
 function defaults(): Settings {
-  return { username: "Player", ramMb: DEFAULT_RAM_MB, javaPath: null, theme: "dark" };
+  return { username: "Player", ramMb: DEFAULT_RAM_MB, javaPath: null, theme: "light" };
 }
 
 /** Brings values from the UI into the allowed range before they are saved. */

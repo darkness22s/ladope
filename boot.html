@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladope</title>
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<main class="boot">
+  <header class="boot-head">
+    <img class="rail-logo" src="assets/icon.png" alt="" aria-hidden="true">
+    <h1>Welcome to Ladope</h1>
+  </header>
+  <p>Enter the offline username for testing. It is saved, and the launcher opens once you continue.</p>
+  <form id="bootForm" autocomplete="off">
+    <div class="field">
+      <label class="label" for="bootName">Username</label>
+      <input class="input" id="bootName" type="text" maxlength="16" spellcheck="false" autofocus>
+    </div>
+    <p class="card-sub">Letters, digits and underscores, up to 16 characters.</p>
+    <p class="err" id="bootErr" role="status"></p>
+    <div class="actions-row">
+      <button class="btn primary" id="bootGo" type="submit" disabled>Continue</button>
+    </div>
+  </form>
+</main>
+<script type="module" src="/src/boot.ts"></script>
+</body>
+</html>

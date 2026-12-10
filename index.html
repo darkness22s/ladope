@@ -1,46 +1,157 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
-    <title>Ladope</title>
-    <link rel="stylesheet" href="/src/styles.css" />
-  </head>
-  <body>
-    <main class="shell">
-      <header>
-        <h1>Ladope</h1>
-        <p class="sub">Minecraft 1.21.11 · Fabric 0.20.1</p>
-      </header>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladope</title>
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body class="booting">
+<div class="splash" role="status">
+  <div class="splash-spin" aria-hidden="true"></div>
+  <p class="splash-text">Starting Ladope</p>
+</div>
 
-      <section class="card">
-        <label>
-          Player name
-          <input id="username" type="text" maxlength="16" autocomplete="off" />
-        </label>
-        <label>
-          Sign-in
-          <select id="signin" disabled>
-            <option value="offline">Offline (testing)</option>
-          </select>
-          <small>Microsoft sign-in comes in a later release.</small>
-        </label>
-        <label>
-          Memory (MB)
-          <input id="ram" type="number" min="1024" max="65536" step="512" />
-        </label>
-        <label>
-          Java path (optional)
-          <input id="java" type="text" placeholder="Leave empty to use the bundled Java 21" />
-        </label>
+<div class="shell" id="shell">
+  <aside class="rail" aria-label="Instances">
+    <div class="rail-head">
+      <img class="rail-logo" src="assets/icon.png" alt="" aria-hidden="true">
+      <span class="brand-name">Ladope</span>
+    </div>
+    <div class="rail-top">
+      <button class="btn primary block" id="newInst" type="button">New instance</button>
+    </div>
+    <nav class="instances" id="instList" aria-label="Instance list"></nav>
+    <div class="rail-foot">
+      <span class="spacer"></span>
+      <button class="icon-btn" id="themeTgl" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-view" id="mainView">
+      <!-- Startup failed: full-page state with Retry -->
+      <section class="empty" id="loadError" role="alert" hidden>
+        <h2>Ladope could not start</h2>
+        <p id="loadErrorText"></p>
+        <button class="btn secondary" id="loadRetry" type="button">Retry</button>
       </section>
 
-      <section class="card play">
-        <button id="play" type="button">Install and play</button>
-        <p id="status" role="status"></p>
+      <!-- No instances yet -->
+      <section class="empty" id="emptyState" hidden>
+        <h2>No instances yet</h2>
+        <p>An instance is a separate Minecraft 1.21.11 install with its own mods. Create one to play.</p>
+        <button class="btn primary" id="emptyNew" type="button">New instance</button>
       </section>
-    </main>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+
+      <!-- No instance selected -->
+      <section class="empty" id="noSelection" hidden>
+        <h2>Select an instance</h2>
+        <p>Pick one from the list on the left.</p>
+      </section>
+
+      <!-- Selected instance -->
+      <section class="detail" id="detail" hidden>
+        <header class="detail-head">
+          <button class="btn ghost back-btn" id="backBtn" type="button" aria-label="Back to the instance list">&larr; Instances</button>
+          <div class="ident">
+            <h1 class="main-title" id="mainTitle"></h1>
+            <span class="badge" id="mainState"></span>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="playBtn" type="button">Play</button>
+            <div class="menu-wrap">
+              <button class="btn secondary" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">More</button>
+              <div class="menu" id="moreMenu" role="menu" hidden>
+                <button type="button" role="menuitem" id="rmBtn" class="danger-text">Remove instance</button>
+              </div>
+            </div>
+          </div>
+          <p class="spec" id="specLine"></p>
+        </header>
+
+        <div class="alert" id="alert" role="alert" hidden>
+          <span id="alertText"></span>
+          <button type="button" id="alertDismiss" aria-label="Dismiss this message">&times;</button>
+        </div>
+
+        <div class="body">
+          <section class="chart-panel" id="chartCard" aria-labelledby="chartTitle">
+            <div class="card-head">
+              <span class="card-title" id="chartTitle">Playtime, last 14 days</span>
+              <span class="stat-num" id="playTotal"></span>
+            </div>
+            <svg class="rc-svg" id="playChart" role="img" aria-label="Playtime per day over the last 14 days"></svg>
+            <p class="rc-note" id="playNote"></p>
+          </section>
+
+          <aside class="session" aria-label="Instance settings">
+            <!-- Launch progress: shown while Play installs or starts the game -->
+            <section class="card" id="launchCard" aria-labelledby="launchTitle" hidden>
+              <div class="card-head"><span class="card-title" id="launchTitle">Launching</span></div>
+              <p class="card-sub" id="launchText"></p>
+              <div class="progress" role="progressbar" aria-labelledby="launchTitle" aria-valuemin="0" aria-valuemax="100"><i id="launchBar"></i></div>
+            </section>
+
+            <!-- Settings: saved as soon as a field changes -->
+            <section class="card" aria-labelledby="settingsTitle">
+              <div class="card-head"><span class="card-title" id="settingsTitle">Settings</span></div>
+              <div class="field">
+                <label class="label" for="username">Player name (offline)</label>
+                <input class="input" id="username" type="text" maxlength="16" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <label class="label" for="ram">Memory (MB)</label>
+                <input class="input" id="ram" type="number" min="1024" max="65536" step="512">
+              </div>
+              <div class="field">
+                <label class="label" for="java">Java path (optional)</label>
+                <input class="input" id="java" type="text" spellcheck="false" placeholder="Leave empty to use the bundled Java 21">
+              </div>
+              <p class="card-sub">Sign-in is offline for testing. Microsoft sign-in comes in a later release.</p>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<!-- New instance -->
+<div class="scrim" id="mkScrim" aria-hidden="true">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mkTitle">
+    <h3 id="mkTitle">Create an instance</h3>
+    <div class="field">
+      <label class="label" for="mkName">Name</label>
+      <input class="input" id="mkName" type="text" placeholder="Survival" maxlength="32" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="card-sub">Minecraft 1.21.11 with Fabric 0.20.1. Its mods and saves stay in its own folder.</p>
+    <p class="err" id="mkErr" role="status"></p>
+    <div class="actions-row">
+      <button class="btn ghost" id="mkCancel" type="button">Cancel</button>
+      <button class="btn primary" id="mkDone" type="button">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm (destructive actions name the instance in the button) -->
+<div class="scrim" id="cfmScrim" aria-hidden="true">
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cfmTitle" aria-describedby="cfmText">
+    <h3 id="cfmTitle">Confirm</h3>
+    <p id="cfmText"></p>
+    <div class="actions-row">
+      <button class="btn secondary" id="cfmCancel" type="button">Cancel</button>
+      <button class="btn danger" id="cfmOk" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>

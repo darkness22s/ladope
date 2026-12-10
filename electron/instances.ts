@@ -123,7 +123,7 @@ async function ensureDefault(): Promise<void> {
 
 /** All instances, oldest first. The Default instance is always listed. Other folders without a readable instance.json are skipped. */
 export async function listInstances(): Promise<Instance[]> {
-  await serialized(DEFAULT_INSTANCE, ensureDefault);
+  await serialized(DEFAULT_INSTANCE, ensureDefault).catch(() => undefined); // an unreadable Default must not hide the others
   let entries: string[];
   try {
     entries = await fs.readdir(instancesRoot());

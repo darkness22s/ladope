@@ -93,6 +93,17 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
   activeSessions++;
   const folder = folderKey(gameDir);
   playing.set(folder, (playing.get(folder) ?? 0) + 1);
+  // The running count drops once, when the process exits, not at the next tick.
+  let released = false;
+  const release = (): void => {
+    if (released) return;
+    released = true;
+    const left = (playing.get(folder) ?? 1) - 1;
+    if (left > 0) playing.set(folder, left);
+    else playing.delete(folder);
+  };
+  child.once("exit", release);
+  if (child.exitCode !== null || child.signalCode !== null) release();
   const timer = setInterval(() => {
     // Captured now, so a write that waits past midnight is still counted on the day of the tick.
     const at = new Date();
@@ -100,9 +111,7 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
     if (child.exitCode !== null || child.signalCode !== null) {
       clearInterval(timer);
       activeSessions--;
-      const left = (playing.get(folder) ?? 1) - 1;
-      if (left > 0) playing.set(folder, left);
-      else playing.delete(folder);
+      release();
       if (activeSessions === 0) {
         // Report idle only after this instance's queued writes have finished.
         void (queues.get(key) ?? Promise.resolve()).then(() => {

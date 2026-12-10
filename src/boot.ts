@@ -17,8 +17,10 @@ const err = byId<HTMLParagraphElement>("bootErr");
 let edited = false;
 
 // Continue stays disabled until the name is valid, so the main process rarely has to refuse one.
+// It also stays disabled while a submission is pending, so a late settings read cannot re-enable it.
+let submitting = false;
 function check(): void {
-  go.disabled = !USERNAME.test(input.value);
+  go.disabled = submitting || !USERNAME.test(input.value);
 }
 
 input.addEventListener("input", () => {
@@ -29,7 +31,8 @@ input.addEventListener("input", () => {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!USERNAME.test(input.value)) return;
+  if (submitting || !USERNAME.test(input.value)) return;
+  submitting = true;
   go.disabled = true;
   err.textContent = "";
   window.ladope
@@ -37,7 +40,8 @@ form.addEventListener("submit", (event) => {
     .catch((e: unknown) => {
       // Only reached when the main process refused the name. The window closes on success.
       err.textContent = e instanceof Error ? e.message : String(e);
-      go.disabled = false;
+      submitting = false;
+      check();
     });
 });
 

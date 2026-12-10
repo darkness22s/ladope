@@ -1,7 +1,7 @@
 // Ladope main window. Renders the instance list, the selected instance and its playtime chart.
 // Every value comes from the main process through window.ladope (electron/preload.ts).
 import type { Instance, Progress, Settings } from "../electron/types";
-import { drawPlaytime, formatDuration, lastDays } from "./chart";
+import { drawPlaytime, formatDuration, lastDays, type DayBar } from "./chart";
 
 const DEFAULT_INSTANCE = "default";
 const CHART_DAYS = 14;
@@ -198,10 +198,15 @@ function renderRail(): void {
   if (focusedId) ui.list.querySelector<HTMLElement>(`[data-id="${focusedId}"]`)?.focus();
 }
 
+let chartDays: DayBar[] = [];
+
 function renderChart(inst: Instance): void {
-  const days = lastDays(inst.playtimeByDay, CHART_DAYS, new Date());
-  drawPlaytime(ui.playChart, days);
+  chartDays = lastDays(inst.playtimeByDay, CHART_DAYS, new Date());
+  drawPlaytime(ui.playChart, chartDays);
 }
+
+// The chart is drawn at its real width, so a resize (or the pane appearing) redraws it.
+new ResizeObserver(() => drawPlaytime(ui.playChart, chartDays)).observe(ui.playChart);
 
 function renderDetail(inst: Instance): void {
   const busy = launching === inst.id;

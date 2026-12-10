@@ -2,7 +2,7 @@
 // text come from the CSS variables and .rc-* classes in styles.css). No library, no animation.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const W = 640; // drawing width in viewBox units; the svg scales to the card width
+const MIN_W = 320; // narrowest drawing; a hidden svg reports 0 wide
 const H = 160; // matches .rc-svg height in styles.css
 const PAD = { left: 40, right: 8, top: 10, bottom: 22 };
 
@@ -40,8 +40,12 @@ function axisTop(maxHours: number): number {
   return Math.ceil(maxHours / 5) * 5;
 }
 
-/** Draws the bars into `svg`. Call again after a resize. */
+/**
+ * Draws the bars into `svg`, one viewBox unit per CSS pixel, so the text keeps its size at every window width.
+ * Call again after a resize (main.ts does this with a ResizeObserver).
+ */
 export function drawPlaytime(svg: SVGSVGElement, days: DayBar[]): void {
+  const W = Math.max(MIN_W, Math.round(svg.getBoundingClientRect().width) || MIN_W);
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.replaceChildren();
 

@@ -1,6 +1,7 @@
 // Instances: each one is a separate game folder under %APPDATA%\Ladope\instances\<id>\,
 // with its own mods and logs. Its metadata lives in instance.json next to them.
 import { randomBytes } from "node:crypto";
+import type { Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -124,19 +125,19 @@ async function ensureDefault(): Promise<void> {
 /** All instances, oldest first. The Default instance is always listed. Other folders with a damaged record are listed by folder name. */
 export async function listInstances(): Promise<Instance[]> {
   await serialized(DEFAULT_INSTANCE, ensureDefault).catch(() => undefined); // an unreadable Default must not hide the others
-  let entries: string[];
+  let entries: Dirent[];
   try {
-    entries = await fs.readdir(instancesRoot());
+    entries = await fs.readdir(instancesRoot(), { withFileTypes: true });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;
   }
   const found: Instance[] = [];
   for (const entry of entries) {
-    if (!ID_PATTERN.test(entry)) continue;
-    const inst = await readInstance(entry);
+    if (!entry.isDirectory() || !ID_PATTERN.test(entry.name)) continue;
+    const inst = await readInstance(entry.name);
     // A damaged record still lists under its folder name, so it can be played or removed. Playtime waits for repair.
-    found.push(inst ?? { id: entry, name: entry, createdAt: "", lastPlayed: null, playtimeSeconds: 0, playtimeByDay: {} });
+    found.push(inst ?? { id: entry.name, name: entry.name, createdAt: "", lastPlayed: null, playtimeSeconds: 0, playtimeByDay: {} });
   }
   return found.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
@@ -165,7 +166,7 @@ export async function createInstance(rawName: string): Promise<Instance> {
 
 /** Deletes the instance folder, even when its record is damaged. The Default instance stays. */
 export async function removeInstance(id: string): Promise<void> {
-  if (id === DEFAULT_INSTANCE) throw new Error("The Default instance cannot be removed.");
+  if (id === DEFAULT_INSTANCE || !(await fs.stat(instancePath(id)).catch(() => null))?.isDirectory()) throw new Error("Only an instance folder can be removed, not the Default instance.");
   await fs.rm(instancePath(id), { recursive: true, force: true });
 }
 

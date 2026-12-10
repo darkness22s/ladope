@@ -9,7 +9,7 @@ import { type Fabric, install as installFabric } from "./fabric";
 import { extractNatives } from "./natives";
 import { installDefaultPack } from "./pack";
 import { install as installVanilla, type Vanilla } from "./mojang";
-import { cacheDir, instanceDir, MC_VERSION, packDir } from "./paths";
+import { cacheDir, DEFAULT_INSTANCE, instanceDir, MC_VERSION, packDir, writeAtomic } from "./paths";
 import { trackPlaytime } from "./playtime";
 import { loadSettings } from "./settings";
 import type { Progress, Settings } from "./types";
@@ -30,14 +30,15 @@ export async function play(instanceId: string, report: (progress: Progress) => v
   const settings = await loadSettings();
   const root = cacheDir();
   const gameDir = instanceDir(instanceId);
+  await ensureRegistered(instanceId, gameDir);
   await fs.mkdir(path.join(gameDir, "mods"), { recursive: true });
   await fs.mkdir(path.join(gameDir, "logs"), { recursive: true });
 
   const emit: Emit = (stage, done, total) => report({ stage, done, total });
   const vanilla = await installVanilla(root, emit);
   const fabric = await installFabric(root, emit);
-  // The user's mods and resource packs. Skips anything already present with the right hash.
-  await installDefaultPack(packDir(), gameDir, emit);
+  // Only the Default instance gets the shipped pack. Other instances start with their own mods.
+  if (instanceId === DEFAULT_INSTANCE) await installDefaultPack(packDir(), gameDir, emit);
 
   // LWJGL reads its native libraries from java.library.path, so they are unpacked before launch.
   report({ stage: "Unpacking natives", done: 0, total: vanilla.natives.length });
@@ -47,6 +48,17 @@ export async function play(instanceId: string, report: (progress: Progress) => v
   const java = settings.javaPath ?? vanilla.java;
   if (!existsSync(java)) throw new Error(`Java not found at ${java}`);
   return spawnGame(java, root, gameDir, settings, vanilla, fabric);
+}
+
+/**
+ * An instance must be registered (its instance.json exists) before it can be played. Only the default
+ * instance is created on first play. Anything else that is not registered is an error, and nothing is written.
+ */
+async function ensureRegistered(instanceId: string, gameDir: string): Promise<void> {
+  if (existsSync(path.join(gameDir, "instance.json"))) return;
+  if (instanceId !== DEFAULT_INSTANCE) throw new Error(`instance ${instanceId} does not exist`);
+  const record = { name: "Default", createdAt: new Date().toISOString(), lastPlayed: null, playtimeByDay: {} };
+  await writeAtomic(path.join(gameDir, "instance.json"), Buffer.from(JSON.stringify(record, null, 2), "utf8"));
 }
 
 /** Folder the native libraries are unpacked to. The game points java.library.path here. */

@@ -6,38 +6,76 @@ import * as path from "node:path";
 
 import { type Emit, type Json, rulesAllow } from "./download";
 import { type Fabric, install as installFabric } from "./fabric";
+import { extractNatives } from "./natives";
 import { installDefaultPack } from "./pack";
 import { install as installVanilla, type Vanilla } from "./mojang";
-import { cacheDir, DEFAULT_INSTANCE, instanceDir, MC_VERSION, packDir } from "./paths";
-import { trackPlaytime } from "./instances";
+import { cacheDir, DEFAULT_INSTANCE, instanceDir, MC_VERSION, packDir, writeAtomic } from "./paths";
+import { trackPlaytime } from "./playtime";
 import { loadSettings } from "./settings";
 import type { Progress, Settings } from "./types";
 
 const LAUNCHER_NAME = "Ladope";
 const LAUNCHER_VERSION = "0.1.0";
+// Instance ids become folder names, so only plain names are allowed.
+const INSTANCE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * Installs anything missing, then starts Minecraft for one instance. Resolves to the process id.
- * `report` receives install progress. Playtime is counted until the game exits.
+ * `report` receives a stage line at each step, so the UI always shows what is happening.
  */
 export async function play(instanceId: string, report: (progress: Progress) => void): Promise<number> {
+  if (!INSTANCE_ID.test(instanceId)) throw new Error(`invalid instance id: ${instanceId}`);
+  // Windows folders ignore case, so "Default" would reach the default folder without its pack step.
+  if (instanceId.toLowerCase() === DEFAULT_INSTANCE && instanceId !== DEFAULT_INSTANCE) {
+    throw new Error(`invalid instance id: ${instanceId}`);
+  }
+  report({ stage: "Starting", done: 0, total: 0 });
+
   const settings = await loadSettings();
   const root = cacheDir();
   const gameDir = instanceDir(instanceId);
+  await registerOnce(instanceId, gameDir);
   await fs.mkdir(path.join(gameDir, "mods"), { recursive: true });
   await fs.mkdir(path.join(gameDir, "logs"), { recursive: true });
 
   const emit: Emit = (stage, done, total) => report({ stage, done, total });
   const vanilla = await installVanilla(root, emit);
   const fabric = await installFabric(root, emit);
-  // The shipped pack belongs to the Default instance only. Other instances start from Fabric alone.
+  // Only the Default instance gets the shipped pack. Other instances start with their own mods.
   if (instanceId === DEFAULT_INSTANCE) await installDefaultPack(packDir(), gameDir, emit);
+
+  // LWJGL reads its native libraries from java.library.path, so they are unpacked before launch.
+  report({ stage: "Unpacking natives", done: 0, total: vanilla.natives.length });
+  await extractNatives(vanilla.natives, nativesDir(root));
+  report({ stage: "Starting Minecraft", done: 0, total: 0 });
 
   const java = settings.javaPath ?? vanilla.java;
   if (!existsSync(java)) throw new Error(`Java not found at ${java}`);
-  const pid = await spawnGame(java, root, gameDir, settings, vanilla, fabric);
-  if (pid > 0) trackPlaytime(instanceId, pid);
-  return pid;
+  return spawnGame(java, root, gameDir, settings, vanilla, fabric);
+}
+
+/**
+ * An instance must be registered (its instance.json exists) before it can be played. Only the default
+ * instance is created on first play. Anything else that is not registered is an error, and nothing is written.
+ */
+async function ensureRegistered(instanceId: string, gameDir: string): Promise<void> {
+  if (existsSync(path.join(gameDir, "instance.json"))) return;
+  if (instanceId !== DEFAULT_INSTANCE) throw new Error(`instance ${instanceId} does not exist`);
+  const record = { name: "Default", createdAt: new Date().toISOString(), lastPlayed: null, playtimeByDay: {} };
+  await writeAtomic(path.join(gameDir, "instance.json"), Buffer.from(JSON.stringify(record, null, 2), "utf8"));
+}
+
+// Registrations run one at a time, so two first plays cannot write the same instance.json.tmp.
+let registrations: Promise<unknown> = Promise.resolve();
+function registerOnce(instanceId: string, gameDir: string): Promise<void> {
+  const run = registrations.then(() => ensureRegistered(instanceId, gameDir));
+  registrations = run.catch(() => undefined);
+  return run;
+}
+
+/** Folder the native libraries are unpacked to. The game points java.library.path here. */
+function nativesDir(root: string): string {
+  return path.join(root, "natives", MC_VERSION);
 }
 
 /** Offline UUID, the same way Minecraft derives it: MD5 of "OfflinePlayer:<name>", as a version 3 UUID. */
@@ -98,10 +136,11 @@ function spawnGame(
   classPath.push(vanilla.clientJar);
   const classPathValue = classPath.join(";");
 
-  const natives = path.join(root, "natives", MC_VERSION);
+  const natives = nativesDir(root);
   const assetIndex = str(vanilla.version?.assetIndex?.id) ?? "legacy";
   const fabricId = str(fabric.profile?.id) ?? MC_VERSION;
   const vars = new Map<string, string>([
+    // The boot username is the offline session name. Its UUID is derived from it.
     ["auth_player_name", settings.username],
     ["version_name", fabricId],
     ["game_directory", gameDir],
@@ -112,6 +151,7 @@ function spawnGame(
     ["auth_xuid", "0"],
     ["clientid", ""],
     ["user_type", "legacy"],
+    ["user_properties", "{}"],
     ["version_type", "release"],
     ["natives_directory", natives],
     ["launcher_name", LAUNCHER_NAME],
@@ -126,7 +166,9 @@ function spawnGame(
   // Vanilla arguments first, then the Fabric additions. Placeholders are filled last.
   const jvm: string[] = [];
   pushArgs(vanilla.version?.arguments?.jvm, jvm);
+  // Fabric's profile carries a "-DFabricMcEmu=" marker meant for the vanilla launcher. It is not needed here.
   pushArgs(fabric.profile?.arguments?.jvm, jvm);
+  const jvmArgs = jvm.filter((a) => !a.includes("FabricMcEmu"));
   const game: string[] = [];
   pushArgs(vanilla.version?.arguments?.game, game);
   pushArgs(fabric.profile?.arguments?.game, game);
@@ -136,7 +178,7 @@ function spawnGame(
 
   const args = [
     `-Xmx${settings.ramMb}M`,
-    ...jvm.map((a) => substitute(a, vars)),
+    ...jvmArgs.map((a) => substitute(a, vars)),
     mainClass,
     ...game.map((a) => substitute(a, vars)),
   ];
@@ -164,7 +206,9 @@ function spawnGame(
         closeSync(logFd);
         // The game keeps running after the launcher window closes.
         child.unref();
-        resolve(child.pid ?? 0);
+        const pid = child.pid ?? 0;
+        if (pid > 0) trackPlaytime(gameDir, child);
+        resolve(pid);
       });
     });
   })();

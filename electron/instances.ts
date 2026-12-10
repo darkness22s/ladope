@@ -5,14 +5,11 @@ import type { Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { app, BrowserWindow } from "electron";
-
-import { appRoot, DEFAULT_INSTANCE, writeAtomic } from "./paths";
-import { type Instance, IPC } from "./types";
+import { appRoot, DEFAULT_INSTANCE, instanceDir, writeAtomic } from "./paths";
+import type { Instance } from "./types";
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const NAME_MAX = 32;
-const TICK_MS = 60_000;
 
 /** `instances/` under the launcher data folder. */
 function instancesRoot(): string {
@@ -22,7 +19,7 @@ function instancesRoot(): string {
 /** Game folder for an instance id. The id is checked first, so it cannot point outside instances/. */
 export function instancePath(id: string): string {
   if (!ID_PATTERN.test(id)) throw new Error(`invalid instance id: ${id}`);
-  return path.join(instancesRoot(), id);
+  return instanceDir(id);
 }
 
 /** Trims the name, collapses spaces and drops characters that are not letters, digits, space, _ or -. */
@@ -170,29 +167,6 @@ export async function removeInstance(id: string): Promise<void> {
   await fs.rm(instancePath(id), { recursive: true, force: true });
 }
 
-/** Local day key, "YYYY-MM-DD", for the playtime buckets. */
-export function dayKey(at: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
-}
-
-/**
- * Adds played seconds to the day of `at` and sets lastPlayed. The launcher calls this
- * every minute while the game runs, so a crash loses at most that minute.
- */
-export function addPlaytime(id: string, seconds: number, at: Date): Promise<void> {
-  // Read-modify-write runs one at a time per instance, so two ticks never overwrite each other.
-  return serialized(id, async () => {
-    const inst = await readInstance(id);
-    if (!inst) throw new Error("That instance does not exist.");
-    const add = Math.min(Math.max(Math.trunc(seconds), 0), 3600);
-    const key = dayKey(at);
-    inst.playtimeByDay[key] = (inst.playtimeByDay[key] ?? 0) + add;
-    inst.lastPlayed = at.toISOString();
-    await writeInstance(inst);
-  });
-}
-
 const queues = new Map<string, Promise<void>>();
 
 /** Runs `task` after the previous write for the same instance has finished. */
@@ -200,59 +174,4 @@ function serialized(id: string, task: () => Promise<void>): Promise<void> {
   const next = (queues.get(id) ?? Promise.resolve()).then(task, task);
   queues.set(id, next.catch(() => undefined));
   return next;
-}
-
-/** Instance id -> live game pids whose playtime is counted together. One timer per instance. */
-const tracking = new Map<string, Set<number>>();
-
-/** True while a tracked game is running. The app stays open until it exits (see main.ts). */
-export function hasTrackedGames(): boolean {
-  return tracking.size > 0;
-}
-
-/** Tells every window that instance data changed, so the list and chart reload. */
-function notifyChanged(): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.webContents.isDestroyed()) win.webContents.send(IPC.instancesChanged);
-  }
-}
-
-/** True if a process with this id is alive. On Windows, signal 0 only checks that it exists. */
-function isRunning(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    // EPERM: the process exists but belongs to someone else.
-    return (err as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
-/**
- * Counts playtime for one game process: a tick every minute until the process exits.
- * Ticks are queued so two writes never overlap. A failed write is skipped, not fatal.
- */
-export function trackPlaytime(id: string, pid: number): void {
-  if (!(pid > 0)) return;
-  // A second game of the same instance joins the running timer. Each tick still adds one minute, not one per game.
-  const live = tracking.get(id);
-  if (live) {
-    live.add(pid);
-    return;
-  }
-  const pids = new Set([pid]);
-  tracking.set(id, pids);
-  const timer = setInterval(() => {
-    for (const p of pids) if (!isRunning(p)) pids.delete(p);
-    if (pids.size === 0) {
-      clearInterval(timer);
-      tracking.delete(id);
-      // The launcher window may have been closed while the game ran. Quit once nothing is left.
-      if (!hasTrackedGames() && BrowserWindow.getAllWindows().length === 0) app.quit();
-      return;
-    }
-    addPlaytime(id, TICK_MS / 1000, new Date())
-      .then(notifyChanged)
-      .catch(() => undefined);
-  }, TICK_MS);
 }

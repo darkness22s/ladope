@@ -2,8 +2,9 @@ import { app, BrowserWindow, type BrowserWindowConstructorOptions, ipcMain, net,
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createInstance, hasTrackedGames, listInstances, removeInstance } from "./instances";
+import { createInstance, listInstances, removeInstance } from "./instances";
 import { play } from "./launch";
+import { hasActiveSessions, onAllSessionsEnded, onPlaytimeWritten } from "./playtime";
 import { loadSettings, sanitize, saveSettings } from "./settings";
 import { IPC, type Progress } from "./types";
 
@@ -119,7 +120,34 @@ function createMainWindow(): void {
   void mainWin.loadURL(`${SCHEME}://ladope/index.html`);
 }
 
+// One launcher at a time. A second start hands over to the open window, so one process counts
+// the playtime of every game.
+const hasLock = app.requestSingleInstanceLock();
+if (!hasLock) app.exit(0);
+
+app.on("second-instance", () => {
+  const win = mainWin ?? bootWin;
+  if (!win) {
+    if (bootDone) createMainWindow();
+    else createBootWindow();
+    return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
+
+/** Tells every window that playtime was saved, so the list and chart reload. */
+function notifyInstancesChanged(): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.webContents.isDestroyed()) win.webContents.send(IPC.instancesChanged);
+  }
+}
+
 app.whenReady().then(() => {
+  onAllSessionsEnded(() => {
+    if (BrowserWindow.getAllWindows().length === 0) app.quit();
+  });
+  onPlaytimeWritten(notifyInstancesChanged);
   registerUiProtocol();
   registerIpc();
   createBootWindow();
@@ -131,7 +159,8 @@ app.whenReady().then(() => {
   });
 });
 
+// The game keeps running after the window closes, and its playtime is counted here.
+// Stay open until the last game exits.
 app.on("window-all-closed", () => {
-  // A running game keeps counting playtime after the window closes, so the app stays up until it exits.
-  if (!hasTrackedGames()) app.quit();
+  if (!hasActiveSessions()) app.quit();
 });

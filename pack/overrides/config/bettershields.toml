@@ -1,0 +1,6 @@
+soundsEnabled = true
+coloredShields = true
+disabledColor = 16711680
+risingColor = 16763904
+risingAnimation = "NORMAL"
+colorOtherPlayers = true

@@ -1,0 +1,20 @@
+enabled = true
+gameMode = "vanilla"
+showRetired = true
+highestMode = "NOT_FOUND"
+showIcons = true
+playerList = true
+retiredColor = 10671871
+apiUrl = "https://mctiers.com/api"
+
+[tierColors]
+HT1 = 15252026
+HT3 = 16293722
+HT2 = 12899303
+LT1 = 14005077
+HT5 = 9405096
+HT4 = 8483994
+LT3 = 13007682
+LT2 = 10528690
+LT5 = 6642553
+LT4 = 6642553

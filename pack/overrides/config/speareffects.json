@@ -1,0 +1,1096 @@
+[
+  {
+    "name": "General",
+    "options": [],
+    "groups": [
+      {
+        "name": "Global Options",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Mod Enabled",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Show Own Effects",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Hide in First Person",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lunge Effects",
+    "options": [],
+    "groups": [
+      {
+        "name": "Lunge",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Lunge Effects Enabled",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Ghost Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Fade Over Time",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          }
+        ]
+      },
+      {
+        "name": "Wind Streaks",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Wind Streaks Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Wind Streak Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255,
+              "value": -1,
+              "hue": 0.0,
+              "saturation": 0.0,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Streak Count",
+            "type": "integer",
+            "value": 3,
+            "min": 1,
+            "max": 8,
+            "increment": 1
+          },
+          {
+            "name": "Streak Lifetime",
+            "type": "integer",
+            "value": 8,
+            "min": 3,
+            "max": 20,
+            "increment": 1
+          },
+          {
+            "name": "Streak Length",
+            "type": "double",
+            "value": 1.0,
+            "min": 0.3,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Streak Line Width",
+            "type": "double",
+            "value": 3.0,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          }
+        ]
+      },
+      {
+        "name": "Droplet Trail",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Droplets Enabled",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Droplet Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 150,
+              "g": 50,
+              "b": 255,
+              "a": 255,
+              "value": -6933761,
+              "hue": 0.7479675,
+              "saturation": 0.8039216,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Droplet Size",
+            "type": "double",
+            "value": 0.15,
+            "min": 0.05,
+            "max": 0.5,
+            "increment": 0.05
+          },
+          {
+            "name": "Droplet Count",
+            "type": "integer",
+            "value": 3,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          },
+          {
+            "name": "Droplet Lifetime",
+            "type": "integer",
+            "value": 20,
+            "min": 5,
+            "max": 60,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Heart",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Heart Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Heart Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 100,
+              "b": 150,
+              "a": 220,
+              "value": -587242346,
+              "hue": 0.94623655,
+              "saturation": 0.60784316,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Heart Lifetime",
+            "type": "integer",
+            "value": 15,
+            "min": 5,
+            "max": 40,
+            "increment": 1
+          },
+          {
+            "name": "Heart Max Radius",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.2,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Heart Line Width",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Heart Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Ring",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Ring Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Ring Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 0,
+              "g": 200,
+              "b": 255,
+              "a": 255,
+              "value": -16725761,
+              "hue": 0.53594774,
+              "saturation": 1.0,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Ring Lifetime",
+            "type": "integer",
+            "value": 15,
+            "min": 5,
+            "max": 40,
+            "increment": 1
+          },
+          {
+            "name": "Ring Max Radius",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.2,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Ring Line Width",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Ring Segments",
+            "type": "integer",
+            "value": 64,
+            "min": 8,
+            "max": 128,
+            "increment": 4
+          },
+          {
+            "name": "Ring Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Star",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Star Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Star Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 220,
+              "b": 50,
+              "a": 220,
+              "value": -587211726,
+              "hue": 0.13821138,
+              "saturation": 0.8039216,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Star Lifetime",
+            "type": "integer",
+            "value": 15,
+            "min": 5,
+            "max": 40,
+            "increment": 1
+          },
+          {
+            "name": "Star Max Radius",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.2,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Star Line Width",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Star Points",
+            "type": "integer",
+            "value": 5,
+            "min": 3,
+            "max": 8,
+            "increment": 1
+          },
+          {
+            "name": "Inner Radius Fraction",
+            "type": "double",
+            "value": 0.4,
+            "min": 0.1,
+            "max": 0.9,
+            "increment": 0.05
+          },
+          {
+            "name": "Star Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Lightning Arcs",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Lightning Arcs Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Arc Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 240,
+              "b": 80,
+              "a": 220,
+              "value": -587206576,
+              "hue": 0.15238096,
+              "saturation": 0.6862745,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Arc Count",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 8,
+            "increment": 1
+          },
+          {
+            "name": "Arc Lifetime",
+            "type": "integer",
+            "value": 8,
+            "min": 1,
+            "max": 25,
+            "increment": 1
+          },
+          {
+            "name": "Arc Line Width",
+            "type": "double",
+            "value": 3.0,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Charge Effects",
+    "options": [],
+    "groups": [
+      {
+        "name": "Charge Effect",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Charge Effect Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Ghost Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Min Velocity",
+            "type": "double",
+            "value": 0.26,
+            "min": 0.05,
+            "max": 1.5,
+            "increment": 0.01
+          },
+          {
+            "name": "Fade Over Time",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          }
+        ]
+      },
+      {
+        "name": "Wind Streaks",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Wind Streaks Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Wind Streak Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 255,
+              "b": 255,
+              "a": 255,
+              "value": -1,
+              "hue": 0.0,
+              "saturation": 0.0,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Streak Count",
+            "type": "integer",
+            "value": 3,
+            "min": 1,
+            "max": 8,
+            "increment": 1
+          },
+          {
+            "name": "Streak Lifetime",
+            "type": "integer",
+            "value": 8,
+            "min": 3,
+            "max": 20,
+            "increment": 1
+          },
+          {
+            "name": "Streak Length",
+            "type": "double",
+            "value": 1.0,
+            "min": 0.3,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Streak Line Width",
+            "type": "double",
+            "value": 3.0,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          }
+        ]
+      },
+      {
+        "name": "Droplet Trail",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Droplets Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Droplet Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 150,
+              "g": 50,
+              "b": 255,
+              "a": 255,
+              "value": -6933761,
+              "hue": 0.7479675,
+              "saturation": 0.8039216,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Droplet Size",
+            "type": "double",
+            "value": 0.15,
+            "min": 0.05,
+            "max": 0.5,
+            "increment": 0.05
+          },
+          {
+            "name": "Droplet Count",
+            "type": "integer",
+            "value": 3,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          },
+          {
+            "name": "Droplet Lifetime",
+            "type": "integer",
+            "value": 20,
+            "min": 5,
+            "max": 60,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Heart",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Heart Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Heart Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 100,
+              "b": 150,
+              "a": 220,
+              "value": -587242346,
+              "hue": 0.94623655,
+              "saturation": 0.60784316,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Heart Lifetime",
+            "type": "integer",
+            "value": 15,
+            "min": 5,
+            "max": 40,
+            "increment": 1
+          },
+          {
+            "name": "Heart Max Radius",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.2,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Heart Line Width",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Heart Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Ring",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Ring Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Ring Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 0,
+              "g": 200,
+              "b": 255,
+              "a": 255,
+              "value": -16725761,
+              "hue": 0.53594774,
+              "saturation": 1.0,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Ring Lifetime",
+            "type": "integer",
+            "value": 15,
+            "min": 5,
+            "max": 40,
+            "increment": 1
+          },
+          {
+            "name": "Ring Max Radius",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.2,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Ring Line Width",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Ring Segments",
+            "type": "integer",
+            "value": 64,
+            "min": 8,
+            "max": 128,
+            "increment": 4
+          },
+          {
+            "name": "Ring Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Star",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Star Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Star Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 220,
+              "b": 50,
+              "a": 220,
+              "value": -587211726,
+              "hue": 0.13821138,
+              "saturation": 0.8039216,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Star Lifetime",
+            "type": "integer",
+            "value": 15,
+            "min": 5,
+            "max": 40,
+            "increment": 1
+          },
+          {
+            "name": "Star Max Radius",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.2,
+            "max": 3.0,
+            "increment": 0.1
+          },
+          {
+            "name": "Star Line Width",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Star Points",
+            "type": "integer",
+            "value": 5,
+            "min": 3,
+            "max": 8,
+            "increment": 1
+          },
+          {
+            "name": "Inner Radius Fraction",
+            "type": "double",
+            "value": 0.4,
+            "min": 0.1,
+            "max": 0.9,
+            "increment": 0.05
+          },
+          {
+            "name": "Star Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Lightning Arcs",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Lightning Arcs Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Arc Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 255,
+              "g": 240,
+              "b": 80,
+              "a": 220,
+              "value": -587206576,
+              "hue": 0.15238096,
+              "saturation": 0.6862745,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Arc Count",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 8,
+            "increment": 1
+          },
+          {
+            "name": "Arc Lifetime",
+            "type": "integer",
+            "value": 8,
+            "min": 1,
+            "max": 25,
+            "increment": 1
+          },
+          {
+            "name": "Arc Line Width",
+            "type": "double",
+            "value": 3.0,
+            "min": 0.5,
+            "max": 5.0,
+            "increment": 0.5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Ghost Effect",
+    "options": [],
+    "groups": [
+      {
+        "name": "Ghost Effects",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Fade Over Time",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Fading Life Time",
+            "type": "integer",
+            "value": 10,
+            "min": 0,
+            "max": 100,
+            "increment": 1
+          },
+          {
+            "name": "Capture Interval",
+            "type": "integer",
+            "value": 2,
+            "min": 1,
+            "max": 10,
+            "increment": 1
+          }
+        ]
+      },
+      {
+        "name": "Skin",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Use Player Skin",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          }
+        ]
+      },
+      {
+        "name": "Disperse Options",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Disperse Enabled",
+            "type": "boolean",
+            "value": false,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Disperse Speed",
+            "type": "double",
+            "value": 1.5,
+            "min": 0.0,
+            "max": 10.0,
+            "increment": 0.5
+          },
+          {
+            "name": "Disperse Max Distance",
+            "type": "double",
+            "value": 1.0,
+            "min": 0.0,
+            "max": 8.0,
+            "increment": 0.1
+          }
+        ]
+      },
+      {
+        "name": "Filled Model Options",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Filled Model Enabled",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Filled Model Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 137,
+              "g": 0,
+              "b": 255,
+              "a": 150,
+              "value": -1769406209,
+              "hue": 0.75620914,
+              "saturation": 1.0,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          }
+        ]
+      },
+      {
+        "name": "Wireframe Options",
+        "expanded": true,
+        "options": [
+          {
+            "name": "Wireframe Enabled",
+            "type": "boolean",
+            "value": true,
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Wireframe Color",
+            "type": "walksylibcolor",
+            "value": {
+              "r": 100,
+              "g": 0,
+              "b": 255,
+              "a": 150,
+              "value": -1771831041,
+              "hue": 0.7320261,
+              "saturation": 1.0,
+              "brightness": 1.0,
+              "rainbow": false,
+              "rainbowSpeed": 5,
+              "pulse": false,
+              "pulseSpeed": 5
+            },
+            "min": null,
+            "max": null,
+            "increment": null
+          },
+          {
+            "name": "Wireframe Thickness",
+            "type": "double",
+            "value": 2.0,
+            "min": 0.0,
+            "max": 5.0,
+            "increment": 0.1
+          }
+        ]
+      }
+    ]
+  }
+]

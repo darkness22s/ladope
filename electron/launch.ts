@@ -6,8 +6,9 @@ import * as path from "node:path";
 
 import { type Emit, type Json, rulesAllow } from "./download";
 import { type Fabric, install as installFabric } from "./fabric";
+import { installDefaultPack } from "./pack";
 import { install as installVanilla, type Vanilla } from "./mojang";
-import { cacheDir, instanceDir, MC_VERSION } from "./paths";
+import { cacheDir, instanceDir, MC_VERSION, packDir } from "./paths";
 import { loadSettings } from "./settings";
 import type { Progress, Settings } from "./types";
 
@@ -28,6 +29,8 @@ export async function play(report: (progress: Progress) => void): Promise<number
   const emit: Emit = (stage, done, total) => report({ stage, done, total });
   const vanilla = await installVanilla(root, emit);
   const fabric = await installFabric(root, emit);
+  // The user's mods and resource packs. Skips anything already present with the right hash.
+  await installDefaultPack(packDir(), gameDir, emit);
 
   const java = settings.javaPath ?? vanilla.java;
   if (!existsSync(java)) throw new Error(`Java not found at ${java}`);

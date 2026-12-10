@@ -30,8 +30,7 @@ export async function play(instanceId: string, report: (progress: Progress) => v
   const emit: Emit = (stage, done, total) => report({ stage, done, total });
   const vanilla = await installVanilla(root, emit);
   const fabric = await installFabric(root, emit);
-  // The shipped pack (mods, resource packs, settings) belongs to the Default instance only.
-  // Other instances start from Fabric alone, so they stay empty until the user adds mods.
+  // The shipped pack belongs to the Default instance only. Other instances start from Fabric alone.
   if (instanceId === DEFAULT_INSTANCE) await installDefaultPack(packDir(), gameDir, emit);
 
   const java = settings.javaPath ?? vanilla.java;

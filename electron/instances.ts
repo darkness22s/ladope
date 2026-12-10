@@ -137,6 +137,7 @@ export async function listInstances(): Promise<Instance[]> {
     const inst = await readInstance(entry);
     if (inst) found.push(inst);
   }
+  if (!found.some((i) => i.id === DEFAULT_INSTANCE)) found.push({ id: DEFAULT_INSTANCE, name: "Default", createdAt: "", lastPlayed: null, playtimeSeconds: 0, playtimeByDay: {} }); // unreadable: plays, playtime waits for repair
   return found.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 

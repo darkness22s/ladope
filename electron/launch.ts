@@ -25,12 +25,16 @@ const INSTANCE_ID = /^[A-Za-z0-9_-]{1,64}$/;
  */
 export async function play(instanceId: string, report: (progress: Progress) => void): Promise<number> {
   if (!INSTANCE_ID.test(instanceId)) throw new Error(`invalid instance id: ${instanceId}`);
+  // Windows folders ignore case, so "Default" would reach the default folder without its pack step.
+  if (instanceId.toLowerCase() === DEFAULT_INSTANCE && instanceId !== DEFAULT_INSTANCE) {
+    throw new Error(`invalid instance id: ${instanceId}`);
+  }
   report({ stage: "Starting", done: 0, total: 0 });
 
   const settings = await loadSettings();
   const root = cacheDir();
   const gameDir = instanceDir(instanceId);
-  await ensureRegistered(instanceId, gameDir);
+  await registerOnce(instanceId, gameDir);
   await fs.mkdir(path.join(gameDir, "mods"), { recursive: true });
   await fs.mkdir(path.join(gameDir, "logs"), { recursive: true });
 
@@ -59,6 +63,14 @@ async function ensureRegistered(instanceId: string, gameDir: string): Promise<vo
   if (instanceId !== DEFAULT_INSTANCE) throw new Error(`instance ${instanceId} does not exist`);
   const record = { name: "Default", createdAt: new Date().toISOString(), lastPlayed: null, playtimeByDay: {} };
   await writeAtomic(path.join(gameDir, "instance.json"), Buffer.from(JSON.stringify(record, null, 2), "utf8"));
+}
+
+// Registrations run one at a time, so two first plays cannot write the same instance.json.tmp.
+let registrations: Promise<unknown> = Promise.resolve();
+function registerOnce(instanceId: string, gameDir: string): Promise<void> {
+  const run = registrations.then(() => ensureRegistered(instanceId, gameDir));
+  registrations = run.catch(() => undefined);
+  return run;
 }
 
 /** Folder the native libraries are unpacked to. The game points java.library.path here. */
@@ -195,7 +207,7 @@ function spawnGame(
         // The game keeps running after the launcher window closes.
         child.unref();
         const pid = child.pid ?? 0;
-        if (pid > 0) trackPlaytime(gameDir, pid);
+        if (pid > 0) trackPlaytime(gameDir, child);
         resolve(pid);
       });
     });

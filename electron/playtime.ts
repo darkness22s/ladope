@@ -1,3 +1,4 @@
+import type { ChildProcess } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -13,17 +14,6 @@ const INSTANCE_FILE = "instance.json";
 const queues = new Map<string, Promise<void>>();
 let activeSessions = 0;
 let onIdle: (() => void) | null = null;
-
-/** True if a process with this id exists. On Windows, signal 0 only checks that it is running. */
-export function isRunning(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    // EPERM means the process exists but belongs to someone else.
-    return (err as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
 
 /** Local calendar day as "YYYY-MM-DD", the key used by playtimeByDay. */
 export function localDay(date: Date): string {
@@ -78,7 +68,7 @@ export function onAllSessionsEnded(listener: () => void): void {
  * Counts playtime for one game process until it exits. Stops on its own when the process is gone.
  * The timer lives in this process, so the launcher stays open while a game it started is running.
  */
-export function trackPlaytime(gameDir: string, pid: number): void {
+export function trackPlaytime(gameDir: string, child: ChildProcess): void {
   // Windows folder names ignore case, so "Main" and "main" are one file.
   const file = path.join(gameDir, INSTANCE_FILE);
   const key = process.platform === "win32" ? file.toLowerCase() : file;
@@ -86,7 +76,8 @@ export function trackPlaytime(gameDir: string, pid: number): void {
   const timer = setInterval(() => {
     // Captured now, so a write that waits past midnight is still counted on the day of the tick.
     const at = new Date();
-    if (!isRunning(pid)) {
+    // The child this launcher spawned. Its exit code is set once it has exited, so a reused PID cannot fool it.
+    if (child.exitCode !== null || child.signalCode !== null) {
       clearInterval(timer);
       activeSessions--;
       if (activeSessions === 0) {

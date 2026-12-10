@@ -158,6 +158,9 @@ html.dark .scrim { background: rgba(0, 0, 0, 0.5); }
   .detail-head { padding-top: 14px; }
 }
 
+/* A startup error shows its page on every width, even when the narrow layout hides the main pane. */
+.shell.has-error .main { display: flex; }
+
 /* ---------- boot popup (boot.html) ---------- */
 .boot { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
 .boot-head { display: flex; align-items: center; gap: 10px; }

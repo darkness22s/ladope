@@ -18,6 +18,9 @@ const api: LadopeApi = {
   onInstallProgress: (listener: (progress: Progress) => void) => {
     ipcRenderer.on("install-progress", (_event, progress: Progress) => listener(progress));
   },
+  onInstancesChanged: (listener: () => void) => {
+    ipcRenderer.on("instances-changed", () => listener());
+  },
 };
 
 contextBridge.exposeInMainWorld("ladope", api);

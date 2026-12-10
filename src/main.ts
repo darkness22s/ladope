@@ -7,10 +7,17 @@ const DEFAULT_INSTANCE = "default";
 const CHART_DAYS = 14;
 const MINECRAFT = "Minecraft 1.21.11 · Fabric 0.20.1";
 
-const byId = <T extends Element>(id: string): T => {
+const byId = <T extends HTMLElement>(id: string): T => {
   const node = document.getElementById(id);
   if (!node) throw new Error(`missing #${id}`);
   return node as T;
+};
+
+// The chart is an SVG element, which is not an HTMLElement.
+const svgById = (id: string): SVGSVGElement => {
+  const node = document.getElementById(id);
+  if (!(node instanceof SVGSVGElement)) throw new Error(`missing svg #${id}`);
+  return node;
 };
 
 const ui = {
@@ -39,7 +46,7 @@ const ui = {
   alertDismiss: byId("alertDismiss"),
   chartTitle: byId("chartTitle"),
   playTotal: byId("playTotal"),
-  playChart: byId<SVGSVGElement>("playChart"),
+  playChart: svgById("playChart"),
   playNote: byId("playNote"),
   launchCard: byId("launchCard"),
   launchText: byId("launchText"),
@@ -67,7 +74,9 @@ let launching: string | null = null; // instance id while Play runs
 let progress: Progress | null = null;
 let menuOpen = false;
 let openScrim: HTMLElement | null = null;
+let dialogOpener: HTMLElement | null = null; // focus to return to when a dialog closes
 let confirmAction: (() => Promise<void>) | null = null;
+let creating = false; // a create request is in flight; a second submit is ignored
 
 /** Messages from ipcRenderer.invoke come as "Error invoking remote method '…': Error: text". Keep the text. */
 function errText(err: unknown): string {
@@ -121,10 +130,13 @@ function clearAlert(): void {
 
 // ---------- layers: the create and confirm dialogs, and the More menu ----------
 
-function openDialog(scrim: HTMLElement): void {
+/** Shows a dialog, moves focus into it and remembers where focus was, so closing can return it. */
+function openDialog(scrim: HTMLElement, initialFocus: HTMLElement): void {
+  dialogOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   openScrim = scrim;
   scrim.classList.add("on");
   scrim.setAttribute("aria-hidden", "false");
+  initialFocus.focus();
 }
 
 function closeDialog(): void {
@@ -133,6 +145,8 @@ function closeDialog(): void {
   openScrim.setAttribute("aria-hidden", "true");
   openScrim = null;
   confirmAction = null;
+  dialogOpener?.focus();
+  dialogOpener = null;
 }
 
 function setMenu(open: boolean): void {
@@ -264,8 +278,10 @@ async function play(inst: Instance): Promise<void> {
   } catch (err) {
     showAlert(`Could not start ${inst.name}: ${errText(err)}`);
   } finally {
+    // Clear the launch state first, so the button and the card recover even if the reload fails.
     launching = null;
     progress = null;
+    renderAll();
     await refresh().catch((err: unknown) => toast(`Could not reload instances: ${errText(err)}`, true));
   }
 }
@@ -273,28 +289,38 @@ async function play(inst: Instance): Promise<void> {
 function openCreate(): void {
   ui.mkName.value = "";
   ui.mkErr.textContent = "";
-  openDialog(ui.mkScrim);
-  ui.mkName.focus();
+  openDialog(ui.mkScrim, ui.mkName);
 }
 
 async function createFromDialog(): Promise<void> {
+  if (creating) return;
   const name = ui.mkName.value.trim();
   if (!name) {
     ui.mkErr.textContent = "Give the instance a name.";
     return;
   }
+  creating = true;
   ui.mkDone.disabled = true;
+  let created: Instance;
   try {
-    const inst = await window.ladope.createInstance(name);
-    closeDialog();
-    selectedId = inst.id;
-    clearAlert();
-    await refresh();
-    toast(`Created ${inst.name}.`);
+    created = await window.ladope.createInstance(name);
   } catch (err) {
     ui.mkErr.textContent = errText(err);
+    return;
   } finally {
+    creating = false;
     ui.mkDone.disabled = false;
+  }
+  // The instance exists now, so the dialog closes whatever happens with the reload.
+  closeDialog();
+  selectedId = created.id;
+  clearAlert();
+  try {
+    await refresh();
+    toast(`Created ${created.name}.`);
+  } catch (err) {
+    renderAll();
+    toast(`Created ${created.name}, but the list could not reload: ${errText(err)}`, true);
   }
 }
 
@@ -310,7 +336,7 @@ function askRemove(inst: Instance): void {
     await refresh();
     toast(`Removed ${inst.name}.`);
   };
-  openDialog(ui.cfmScrim);
+  openDialog(ui.cfmScrim, ui.cfmCancel); // Cancel is the safe default
 }
 
 async function confirmOk(): Promise<void> {
@@ -351,18 +377,21 @@ function showLoadError(message: string): void {
   ui.emptyState.hidden = true;
   ui.noSelection.hidden = true;
   ui.detail.hidden = true;
+  // The error replaces the pane selector on narrow windows too (see styles.css).
+  ui.shell.classList.add("has-error");
 }
 
 async function start(): Promise<void> {
   ui.loadError.hidden = true;
+  ui.shell.classList.remove("has-error");
   try {
     fillSettings(await window.ladope.getSettings());
     await refresh();
-    ui.body.classList.remove("booting");
   } catch (err) {
     // Show the error on the page instead of leaving the splash up.
-    ui.body.classList.remove("booting");
     showLoadError(errText(err));
+  } finally {
+    ui.body.classList.remove("booting");
   }
 }
 
@@ -371,6 +400,11 @@ function wire(): void {
     if (launching === null) return;
     progress = p;
     updateLaunchCard();
+  });
+
+  // The playtime tick writes to instance.json and tells us, so the chart and totals stay current.
+  window.ladope.onInstancesChanged(() => {
+    refresh().catch((err: unknown) => toast(`Could not reload instances: ${errText(err)}`, true));
   });
 
   ui.newInst.addEventListener("click", openCreate);

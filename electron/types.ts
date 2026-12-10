@@ -36,6 +36,8 @@ export interface LadopeApi {
   removeInstance(id: string): Promise<void>;
   play(instanceId: string): Promise<number>;
   onInstallProgress(listener: (progress: Progress) => void): void;
+  /** Called after playtime is written, so the list and chart reload. */
+  onInstancesChanged(listener: () => void): void;
 }
 
 // The preload script is sandboxed and cannot import this module at runtime,
@@ -49,4 +51,5 @@ export const IPC = {
   removeInstance: "instances:remove",
   play: "game:play",
   progress: "install-progress",
+  instancesChanged: "instances-changed",
 } as const;

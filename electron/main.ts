@@ -2,7 +2,7 @@ import { app, BrowserWindow, type BrowserWindowConstructorOptions, ipcMain, net,
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createInstance, listInstances, removeInstance } from "./instances";
+import { createInstance, hasTrackedGames, listInstances, removeInstance } from "./instances";
 import { play } from "./launch";
 import { loadSettings, sanitize, saveSettings } from "./settings";
 import { IPC, type Progress } from "./types";
@@ -131,5 +131,6 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => {
-  app.quit();
+  // A running game keeps counting playtime after the window closes, so the app stays up until it exits.
+  if (!hasTrackedGames()) app.quit();
 });

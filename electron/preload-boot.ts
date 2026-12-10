@@ -1,6 +1,4 @@
-// Preload for the boot popup only. The popup can read settings and submit the username, and nothing else.
-// It must not reach play, settings:save or the instance calls, which the main window's preload exposes.
-// The channel names must match IPC in types.ts.
+// Preload for the boot popup only: settings read and username submit, nothing else.
 import { contextBridge, ipcRenderer } from "electron";
 
 import type { Settings } from "./types";

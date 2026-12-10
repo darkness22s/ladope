@@ -446,16 +446,6 @@ function wire(): void {
   ui.username.addEventListener("change", () => void saveSettingsNow());
   ui.ram.addEventListener("change", () => void saveSettingsNow());
   ui.java.addEventListener("change", () => void saveSettingsNow());
-
-  // The chart is drawn in viewBox units, so it only needs a redraw when its own width changes.
-  let frame = 0;
-  window.addEventListener("resize", () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const inst = selectedInstance();
-      if (inst && !ui.detail.hidden) renderChart(inst);
-    });
-  });
 }
 
 // The page CSP blocks inline scripts, so the saved theme is applied here, when the module runs.

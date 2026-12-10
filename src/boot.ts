@@ -2,12 +2,6 @@
 // (the main process closes this window then).
 const USERNAME = /^[A-Za-z0-9_]{1,16}$/;
 
-// Same saved theme as the main window (the page CSP blocks inline scripts, so it is applied here).
-try {
-  document.documentElement.classList.toggle("dark", localStorage.getItem("ladope.theme") === "dark");
-} catch {
-  // No storage: the light theme is used.
-}
 
 const byId = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);

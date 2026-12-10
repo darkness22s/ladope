@@ -34,27 +34,23 @@
 
   <main class="main">
     <div class="main-view" id="mainView">
-      <!-- Startup failed: full-page state with Retry -->
       <section class="empty" id="loadError" role="alert" hidden>
         <h2>Ladope could not start</h2>
         <p id="loadErrorText"></p>
         <button class="btn secondary" id="loadRetry" type="button">Retry</button>
       </section>
 
-      <!-- No instances yet -->
       <section class="empty" id="emptyState" hidden>
         <h2>No instances yet</h2>
         <p>An instance is a separate Minecraft 1.21.11 install with its own mods. Create one to play.</p>
         <button class="btn primary" id="emptyNew" type="button">New instance</button>
       </section>
 
-      <!-- No instance selected -->
       <section class="empty" id="noSelection" hidden>
         <h2>Select an instance</h2>
         <p>Pick one from the list on the left.</p>
       </section>
 
-      <!-- Selected instance -->
       <section class="detail" id="detail" hidden>
         <header class="detail-head">
           <button class="btn ghost back-btn" id="backBtn" type="button" aria-label="Back to the instance list">&larr; Instances</button>
@@ -90,14 +86,12 @@
           </section>
 
           <aside class="session" aria-label="Instance settings">
-            <!-- Launch progress: shown while Play installs or starts the game -->
             <section class="card" id="launchCard" aria-labelledby="launchTitle" hidden>
               <div class="card-head"><span class="card-title" id="launchTitle">Launching</span></div>
               <p class="card-sub" id="launchText"></p>
               <div class="progress" role="progressbar" aria-labelledby="launchTitle" aria-valuemin="0" aria-valuemax="100"><i id="launchBar"></i></div>
             </section>
 
-            <!-- Settings: saved as soon as a field changes -->
             <section class="card" aria-labelledby="settingsTitle">
               <div class="card-head"><span class="card-title" id="settingsTitle">Settings</span></div>
               <div class="field">
@@ -123,7 +117,6 @@
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
-<!-- New instance -->
 <div class="scrim" id="mkScrim" aria-hidden="true">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mkTitle">
     <h3 id="mkTitle">Create an instance</h3>
@@ -140,7 +133,6 @@
   </div>
 </div>
 
-<!-- Confirm (destructive actions name the instance in the button) -->
 <div class="scrim" id="cfmScrim" aria-hidden="true">
   <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cfmTitle" aria-describedby="cfmText">
     <h3 id="cfmTitle">Confirm</h3>

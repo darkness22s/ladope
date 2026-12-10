@@ -75,25 +75,17 @@
           <button type="button" id="alertDismiss" aria-label="Dismiss this message">&times;</button>
         </div>
 
+        <!-- Stacked top to bottom: launch progress, settings, then the playtime chart at the bottom. -->
         <div class="body">
-          <section class="chart-panel" id="chartCard" aria-labelledby="chartTitle">
-            <div class="card-head">
-              <span class="card-title" id="chartTitle">Playtime, last 14 days</span>
-              <span class="stat-num" id="playTotal"></span>
-            </div>
-            <svg class="rc-svg" id="playChart" role="img" aria-label="Playtime per day over the last 14 days"></svg>
-            <p class="rc-note" id="playNote"></p>
+          <section class="card" id="launchCard" aria-labelledby="launchTitle" hidden>
+            <div class="card-head"><span class="card-title" id="launchTitle">Launching</span></div>
+            <p class="card-sub" id="launchText"></p>
+            <div class="progress" role="progressbar" aria-labelledby="launchTitle" aria-valuemin="0" aria-valuemax="100"><i id="launchBar"></i></div>
           </section>
 
-          <aside class="session" aria-label="Instance settings">
-            <section class="card" id="launchCard" aria-labelledby="launchTitle" hidden>
-              <div class="card-head"><span class="card-title" id="launchTitle">Launching</span></div>
-              <p class="card-sub" id="launchText"></p>
-              <div class="progress" role="progressbar" aria-labelledby="launchTitle" aria-valuemin="0" aria-valuemax="100"><i id="launchBar"></i></div>
-            </section>
-
-            <section class="card" aria-labelledby="settingsTitle">
-              <div class="card-head"><span class="card-title" id="settingsTitle">Settings</span></div>
+          <section class="card" aria-labelledby="settingsTitle">
+            <div class="card-head"><span class="card-title" id="settingsTitle">Settings</span></div>
+            <div class="fields">
               <div class="field">
                 <label class="label" for="username">Player name (offline)</label>
                 <input class="input" id="username" type="text" maxlength="16" autocomplete="off" spellcheck="false">
@@ -102,13 +94,22 @@
                 <label class="label" for="ram">Memory (MB)</label>
                 <input class="input" id="ram" type="number" min="1024" max="65536" step="512">
               </div>
-              <div class="field">
+              <div class="field wide">
                 <label class="label" for="java">Java path (optional)</label>
                 <input class="input" id="java" type="text" spellcheck="false" placeholder="Leave empty to use the bundled Java 21">
               </div>
-              <p class="card-sub">Sign-in is offline for testing. Microsoft sign-in comes in a later release.</p>
-            </section>
-          </aside>
+            </div>
+            <p class="card-sub">Sign-in is offline for testing. Microsoft sign-in comes in a later release.</p>
+          </section>
+
+          <section class="chart-panel" id="chartCard" aria-labelledby="chartTitle">
+            <div class="card-head">
+              <span class="card-title" id="chartTitle">Playtime, last 14 days</span>
+              <span class="stat-num" id="playTotal"></span>
+            </div>
+            <svg class="rc-svg" id="playChart" role="img" aria-label="Playtime per day over the last 14 days"></svg>
+            <p class="rc-note" id="playNote"></p>
+          </section>
         </div>
       </section>
     </div>

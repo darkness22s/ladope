@@ -79,22 +79,31 @@ export function onAllSessionsEnded(listener: () => void): void {
  * The timer lives in this process, so the launcher stays open while a game it started is running.
  */
 export function trackPlaytime(gameDir: string, pid: number): void {
+  // Windows folder names ignore case, so "Main" and "main" are one file.
   const file = path.join(gameDir, INSTANCE_FILE);
+  const key = process.platform === "win32" ? file.toLowerCase() : file;
   activeSessions++;
   const timer = setInterval(() => {
+    // Captured now, so a write that waits past midnight is still counted on the day of the tick.
+    const at = new Date();
     if (!isRunning(pid)) {
       clearInterval(timer);
       activeSessions--;
-      if (activeSessions === 0) onIdle?.();
+      if (activeSessions === 0) {
+        // Report idle only after this instance's queued writes have finished.
+        void (queues.get(key) ?? Promise.resolve()).then(() => {
+          if (activeSessions === 0) onIdle?.();
+        });
+      }
       return;
     }
-    const prev = queues.get(file) ?? Promise.resolve();
+    const prev = queues.get(key) ?? Promise.resolve();
     const next = prev
-      .then(() => addPlaytime(gameDir, TICK_MS / 1000))
+      .then(() => addPlaytime(gameDir, TICK_MS / 1000, at))
       .catch(() => undefined);
-    queues.set(file, next);
+    queues.set(key, next);
     void next.then(() => {
-      if (queues.get(file) === next) queues.delete(file);
+      if (queues.get(key) === next) queues.delete(key);
     });
   }, TICK_MS);
 }

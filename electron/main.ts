@@ -63,6 +63,21 @@ function createWindow(): void {
   void win.loadURL(`${SCHEME}://ladope/index.html`);
 }
 
+// One launcher at a time. A second start hands over to the open window, so one process counts
+// the playtime of every game.
+const hasLock = app.requestSingleInstanceLock();
+if (!hasLock) app.exit(0);
+
+app.on("second-instance", () => {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) {
+    createWindow();
+    return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
+
 app.whenReady().then(() => {
   onAllSessionsEnded(() => {
     if (BrowserWindow.getAllWindows().length === 0) app.quit();

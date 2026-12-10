@@ -67,14 +67,12 @@ body.booting .shell { visibility: hidden; }
 .btn.secondary:hover:not(:disabled) { background: var(--hover); }
 .btn.secondary:active:not(:disabled) { background: var(--press); }
 .btn.danger { background: var(--fail); color: #fff; }
-.btn.danger:hover:not(:disabled) { opacity: 0.88; }
 .btn.ghost { color: var(--muted); padding: 0 8px; }
 .btn.ghost:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 .btn.block { width: 100%; }
 
 .icon-btn { width: 30px; height: 30px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); transition: background 0.12s ease, color 0.12s ease; }
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
-.icon-btn:active { background: var(--press); }
 .icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* Theme toggle: the sun shows in dark mode, the moon in light mode. */
 .icon-btn svg.ic-sun { display: none; }
@@ -84,7 +82,6 @@ html.dark .icon-btn svg.ic-moon { display: none; }
 .alert { display: flex; align-items: center; gap: 10px; margin: 0 20px; padding: 9px 12px; border-radius: 8px; font-size: 13px; background: var(--fail-bg); color: var(--fail); }
 .alert span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .alert button { font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 5px; color: inherit; }
-.alert button:hover { background: var(--hover); }
 
 /* Toasts: results of actions. Bottom-right, one line each, auto-dismiss. */
 .toasts { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
@@ -97,7 +94,6 @@ html.dark .icon-btn svg.ic-moon { display: none; }
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px; text-align: center; color: var(--muted); }
 .empty h2 { font-size: 17px; color: var(--ink); font-weight: 600; }
 .empty p { font-size: 14px; max-width: 360px; line-height: 1.45; }
-.empty .btn { margin-top: 6px; }
 
 .detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .detail-head { padding: 40px 20px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; }
@@ -128,7 +124,6 @@ html.dark .icon-btn svg.ic-moon { display: none; }
 .label { font-size: 12px; color: var(--muted); }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .input { height: 32px; border-radius: 7px; border: 0; padding: 0 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
-.input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .progress { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; }
 .progress > i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.2s ease; }
 .err { font-size: 12.5px; color: var(--fail); min-height: 16px; }

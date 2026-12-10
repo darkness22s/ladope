@@ -13,6 +13,8 @@ const form = byId<HTMLFormElement>("bootForm");
 const input = byId<HTMLInputElement>("bootName");
 const go = byId<HTMLButtonElement>("bootGo");
 const err = byId<HTMLParagraphElement>("bootErr");
+// Set once the user types, so a late settings read does not replace what they entered.
+let edited = false;
 
 // Continue stays disabled until the name is valid, so the main process rarely has to refuse one.
 function check(): void {
@@ -20,6 +22,7 @@ function check(): void {
 }
 
 input.addEventListener("input", () => {
+  edited = true;
   err.textContent = "";
   check();
 });
@@ -41,7 +44,7 @@ form.addEventListener("submit", (event) => {
 window.ladope
   .getSettings()
   .then((s) => {
-    input.value = s.username;
+    if (!edited) input.value = s.username;
     check();
     input.focus();
   })

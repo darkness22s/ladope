@@ -257,8 +257,14 @@ function fillSettings(s: Settings): void {
 
 // ---------- actions ----------
 
+// Each refresh gets a number. A slower, older list must not replace a newer one.
+let refreshSeq = 0;
+
 async function refresh(): Promise<void> {
-  instances = await window.ladope.listInstances();
+  const seq = ++refreshSeq;
+  const list = await window.ladope.listInstances();
+  if (seq !== refreshSeq) return;
+  instances = list;
   if (selectedId !== null && !instances.some((inst) => inst.id === selectedId)) selectedId = null;
   renderAll();
 }

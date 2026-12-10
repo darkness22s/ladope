@@ -5,6 +5,7 @@ import type { Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { isPlaying } from "./playtime";
 import { appRoot, DEFAULT_INSTANCE, instanceDir, writeAtomic } from "./paths";
 import type { Instance } from "./types";
 
@@ -164,6 +165,8 @@ export async function createInstance(rawName: string): Promise<Instance> {
 /** Deletes the instance folder, even when its record is damaged. The Default instance stays. */
 export async function removeInstance(id: string): Promise<void> {
   if (id === DEFAULT_INSTANCE || !(await fs.stat(instancePath(id)).catch(() => null))?.isDirectory()) throw new Error("Only an instance folder can be removed, not the Default instance.");
+  // A running game keeps writing playtime to this folder, so it must not be deleted under it.
+  if (isPlaying(instancePath(id))) throw new Error("This instance is running. Close its game before removing it.");
   await fs.rm(instancePath(id), { recursive: true, force: true });
 }
 

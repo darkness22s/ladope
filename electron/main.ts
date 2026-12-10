@@ -86,7 +86,7 @@ function createBootWindow(): void {
   bootWin = new BrowserWindow({
     title: "Ladope",
     width: 380,
-    height: 280,
+    height: 320,
     resizable: false,
     minimizable: false,
     maximizable: false,

@@ -15,6 +15,8 @@ const queues = new Map<string, Promise<void>>();
 let activeSessions = 0;
 let onIdle: (() => void) | null = null;
 let onWritten: (() => void) | null = null;
+// Game folders with a live timed process. Keyed like the instance file, so removal can check it.
+const playing = new Map<string, number>();
 
 /** Local calendar day as "YYYY-MM-DD", the key used by playtimeByDay. */
 export function localDay(date: Date): string {
@@ -55,6 +57,16 @@ export async function addPlaytime(gameDir: string, seconds: number, now: Date = 
   await writeAtomic(file, Buffer.from(JSON.stringify(next, null, 2), "utf8"));
 }
 
+/** True while a timed game process is running in this game folder. */
+export function isPlaying(gameDir: string): boolean {
+  return (playing.get(folderKey(gameDir)) ?? 0) > 0;
+}
+
+function folderKey(gameDir: string): string {
+  const dir = path.resolve(gameDir);
+  return process.platform === "win32" ? dir.toLowerCase() : dir;
+}
+
 /** True while at least one game process is being timed. */
 export function hasActiveSessions(): boolean {
   return activeSessions > 0;
@@ -79,6 +91,8 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
   const file = path.join(gameDir, INSTANCE_FILE);
   const key = process.platform === "win32" ? file.toLowerCase() : file;
   activeSessions++;
+  const folder = folderKey(gameDir);
+  playing.set(folder, (playing.get(folder) ?? 0) + 1);
   const timer = setInterval(() => {
     // Captured now, so a write that waits past midnight is still counted on the day of the tick.
     const at = new Date();
@@ -86,6 +100,9 @@ export function trackPlaytime(gameDir: string, child: ChildProcess): void {
     if (child.exitCode !== null || child.signalCode !== null) {
       clearInterval(timer);
       activeSessions--;
+      const left = (playing.get(folder) ?? 1) - 1;
+      if (left > 0) playing.set(folder, left);
+      else playing.delete(folder);
       if (activeSessions === 0) {
         // Report idle only after this instance's queued writes have finished.
         void (queues.get(key) ?? Promise.resolve()).then(() => {

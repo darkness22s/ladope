@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { play } from "./launch";
+import { hasActiveSessions, onAllSessionsEnded } from "./playtime";
 import { loadSettings, sanitize, saveSettings } from "./settings";
 import { IPC, type Progress, type Settings } from "./types";
 
@@ -63,6 +64,9 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  onAllSessionsEnded(() => {
+    if (BrowserWindow.getAllWindows().length === 0) app.quit();
+  });
   registerUiProtocol();
   registerIpc();
   createWindow();
@@ -71,6 +75,8 @@ app.whenReady().then(() => {
   });
 });
 
+// The game keeps running after the window closes, and its playtime is counted here.
+// Stay open until the last game exits.
 app.on("window-all-closed", () => {
-  app.quit();
+  if (!hasActiveSessions()) app.quit();
 });

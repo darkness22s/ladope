@@ -36,3 +36,15 @@ test("addPlaytime adds to today's bucket and keeps the other fields", async () =
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("addPlaytime leaves an unreadable instance.json alone", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ladope-playtime-"));
+  try {
+    const file = path.join(dir, "instance.json");
+    await fs.writeFile(file, "{ not json", "utf8");
+    await assert.rejects(addPlaytime(dir, 60, new Date(2026, 0, 5, 10)));
+    assert.equal(await fs.readFile(file, "utf8"), "{ not json");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

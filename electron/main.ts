@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { play } from "./launch";
+import { DEFAULT_INSTANCE } from "./paths";
 import { loadSettings, sanitize, saveSettings } from "./settings";
 import { IPC, type Progress, type Settings } from "./types";
 
@@ -36,9 +37,10 @@ function registerIpc(): void {
     return clean;
   });
 
-  // Installs anything missing, then starts Minecraft. Resolves to the process id.
-  ipcMain.handle(IPC.play, (event) =>
-    play((progress: Progress) => {
+  // Installs anything missing, then starts Minecraft for the instance. Resolves to the process id.
+  // Until the UI sends an instance id, the default instance is played.
+  ipcMain.handle(IPC.play, (event, instanceId: unknown) =>
+    play(typeof instanceId === "string" ? instanceId : DEFAULT_INSTANCE, (progress: Progress) => {
       if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, progress);
     }),
   );

@@ -22,9 +22,9 @@ export function packDir(): string {
   return path.join(app.getAppPath(), "pack");
 }
 
-/** Game directory for an instance. Only the default instance exists for now. */
-export function instanceDir(): string {
-  return path.join(appRoot(), "instances", DEFAULT_INSTANCE);
+/** Game directory for an instance: `%APPDATA%\Ladope\instances\<id>`. */
+export function instanceDir(instanceId: string = DEFAULT_INSTANCE): string {
+  return path.join(appRoot(), "instances", instanceId);
 }
 
 /**

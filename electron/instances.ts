@@ -95,7 +95,7 @@ async function writeInstance(inst: Instance): Promise<void> {
 /**
  * Makes sure the Default instance has a readable record. A read error other than "missing" is thrown,
  * so nothing is overwritten. A record that does not parse is moved to instance.json.bad, where its
- * playtime history stays, and a fresh record is written in its place.
+ * playtime history stays under a timestamped name, and a fresh record is written in its place.
  */
 async function ensureDefault(): Promise<void> {
   const file = path.join(instancePath(DEFAULT_INSTANCE), "instance.json");
@@ -107,7 +107,8 @@ async function ensureDefault(): Promise<void> {
   }
   if (text !== "") {
     if (parse(text, DEFAULT_INSTANCE) !== null) return;
-    await fs.rename(file, `${file}.bad`);
+    // A unique name keeps every earlier backup. Renaming over an old one would lose its playtime history.
+    await fs.rename(file, `${file}.bad-${Date.now()}`);
   }
   await fs.mkdir(path.join(instancePath(DEFAULT_INSTANCE), "mods"), { recursive: true });
   await writeInstance({
@@ -122,7 +123,8 @@ async function ensureDefault(): Promise<void> {
 
 /** All instances, oldest first. The Default instance is always listed. Other folders without a readable instance.json are skipped. */
 export async function listInstances(): Promise<Instance[]> {
-  await ensureDefault();
+  // Serialized, so two listings cannot both try to repair the same malformed record.
+  await serialized(DEFAULT_INSTANCE, ensureDefault);
   let entries: string[];
   try {
     entries = await fs.readdir(instancesRoot());

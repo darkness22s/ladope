@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { play } from "./launch";
+import { hasActiveSessions, onAllSessionsEnded } from "./playtime";
 import { loadSettings, sanitize, saveSettings } from "./settings";
 import { IPC, type Progress, type Settings } from "./types";
 
@@ -36,9 +37,9 @@ function registerIpc(): void {
     return clean;
   });
 
-  // Installs anything missing, then starts Minecraft. Resolves to the process id.
-  ipcMain.handle(IPC.play, (event) =>
-    play((progress: Progress) => {
+  // Installs anything missing, then starts Minecraft for the instance. Resolves to the process id.
+  ipcMain.handle(IPC.play, (event, id: unknown) =>
+    play(String(id ?? ""), (progress: Progress) => {
       if (!event.sender.isDestroyed()) event.sender.send(IPC.progress, progress);
     }),
   );
@@ -62,7 +63,25 @@ function createWindow(): void {
   void win.loadURL(`${SCHEME}://ladope/index.html`);
 }
 
+// One launcher at a time. A second start hands over to the open window, so one process counts
+// the playtime of every game.
+const hasLock = app.requestSingleInstanceLock();
+if (!hasLock) app.exit(0);
+
+app.on("second-instance", () => {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) {
+    createWindow();
+    return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
+
 app.whenReady().then(() => {
+  onAllSessionsEnded(() => {
+    if (BrowserWindow.getAllWindows().length === 0) app.quit();
+  });
   registerUiProtocol();
   registerIpc();
   createWindow();
@@ -71,6 +90,8 @@ app.whenReady().then(() => {
   });
 });
 
+// The game keeps running after the window closes, and its playtime is counted here.
+// Stay open until the last game exits.
 app.on("window-all-closed", () => {
-  app.quit();
+  if (!hasActiveSessions()) app.quit();
 });

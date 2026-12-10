@@ -41,7 +41,8 @@ async function start(): Promise<void> {
   play.disabled = true;
   status.textContent = "Preparing...";
   try {
-    const pid = await window.ladope.play();
+    // Until the instance picker exists, the default instance is played.
+    const pid = await window.ladope.play("default");
     status.textContent = `Minecraft started (process ${pid}).`;
   } catch (err) {
     status.textContent = `Could not start: ${String(err)}`;

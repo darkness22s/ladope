@@ -24,7 +24,10 @@ export const JAVA_PLATFORM = "windows-x64";
 export interface Vanilla {
   version: Json;
   clientJar: string;
+  /** Libraries for the class path. Native jars are not included. */
   libraries: Lib[];
+  /** Native jars (LWJGL and friends). Their contents are extracted to the natives folder. */
+  natives: string[];
   java: string;
 }
 
@@ -56,10 +59,14 @@ export async function install(root: string, emit: Emit): Promise<Vanilla> {
   const librariesRoot = path.join(root, "libraries");
   const libJobs: Job[] = [];
   const libraries: Lib[] = [];
+  const natives: string[] = [];
   const libList: Json[] = Array.isArray(version?.libraries) ? version.libraries : [];
   for (const lib of libList) {
     if (!rulesAllow(lib.rules)) continue;
+    const name = str(lib.name) ?? "";
+    // Old entries name a classifier in `natives`. Newer ones use a `natives-*` classifier in the name.
     const classifier = str(lib.natives?.windows);
+    const isNative = classifier !== null || (name.split(":")[3] ?? "").startsWith("natives-");
     const artifact =
       classifier !== null
         ? lib.downloads?.classifiers?.[classifier.replace("${arch}", "64")]
@@ -68,7 +75,11 @@ export async function install(root: string, emit: Emit): Promise<Vanilla> {
     const rel = str(artifact?.path);
     if (url === null || rel === null) continue;
     const file = path.join(librariesRoot, rel);
-    libraries.push({ key: gaKey(str(lib.name) ?? ""), path: file });
+    if (isNative) {
+      natives.push(file);
+    } else {
+      libraries.push({ key: gaKey(name), path: file });
+    }
     libJobs.push({ url, path: file, sha1: str(artifact.sha1) });
   }
   await fetchAll(libJobs, (d, t) => emit("Libraries", d, t));
@@ -123,6 +134,7 @@ export async function install(root: string, emit: Emit): Promise<Vanilla> {
     version,
     clientJar,
     libraries,
+    natives,
     java: path.join(runtimeRoot, "bin", "javaw.exe"),
   };
 }

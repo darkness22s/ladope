@@ -64,7 +64,7 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
-/** A bundled pack with an enabled mod, a disabled mod, a mod flagged needsReview (not bundled) and a resource pack. */
+/** A bundled pack with an enabled mod, a disabled mod, a mod flagged needsReview (still bundled) and a resource pack. */
 async function fixture(): Promise<{ base: string; packRoot: string; gameDir: string }> {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), "ladope-pack-test-"));
   const packRoot = path.join(base, "pack");
@@ -102,18 +102,19 @@ async function fixture(): Promise<{ base: string; packRoot: string; gameDir: str
   await fs.writeFile(path.join(packRoot, "overrides", "options.txt"), "");
   await fs.writeFile(path.join(packRoot, "mods", "on.jar"), "on");
   await fs.writeFile(path.join(packRoot, "mods", "off.jar.disabled"), "off");
+  await fs.writeFile(path.join(packRoot, "mods", "held.jar"), "held");
   await fs.writeFile(path.join(packRoot, "resourcepacks", "pack.zip"), "pack");
   return { base, packRoot, gameDir };
 }
 
-test("installs enabled mods under their names, keeps disabled mods disabled, copies resource packs", async () => {
+test("installs every bundled file, including needsReview ones, keeps disabled mods disabled, copies resource packs", async () => {
   const { base, packRoot, gameDir } = await fixture();
   try {
     await installDefaultPack(packRoot, gameDir, () => {});
     assert.equal(await fs.readFile(path.join(gameDir, "mods", "on.jar"), "utf8"), "on");
     assert.equal(await fs.readFile(path.join(gameDir, "mods", "off.jar.disabled"), "utf8"), "off");
     assert.equal(await exists(path.join(gameDir, "mods", "off.jar")), false);
-    assert.equal(await exists(path.join(gameDir, "mods", "held.jar")), false);
+    assert.equal(await fs.readFile(path.join(gameDir, "mods", "held.jar"), "utf8"), "held");
     assert.equal(await fs.readFile(path.join(gameDir, "resourcepacks", "pack.zip"), "utf8"), "pack");
     assert.equal(await exists(path.join(gameDir, "options.txt")), true);
   } finally {

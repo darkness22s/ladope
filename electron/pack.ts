@@ -22,7 +22,7 @@ export interface PackEntry {
   /** File name as it appears in the instance. Disabled mods end in `.disabled`. */
   file: string;
   enabled: boolean;
-  /** Set for files with no Modrinth match, or ones DESIGN.md says to review. These are not installed. */
+  /** Set for files with no Modrinth match, or ones DESIGN.md says to review. They are installed like any other file. */
   needsReview: boolean;
   note: string | null;
   project: { id: string; slug: string; title: string } | null;
@@ -112,7 +112,7 @@ function parseEntry(raw: Json, index: number): PackEntry {
 /**
  * Copies the default pack into the instance from the bundled `pack/` folder. Runs fully on the first
  * install, and again only if `packVersion` changes. Each file keeps its own name, so a disabled mod
- * (`.jar.disabled`) stays disabled. Entries flagged `needsReview` are not installed.
+ * (`.jar.disabled`) stays disabled. Every bundled file is installed, including entries flagged `needsReview`.
  * Every file is tried. If any fails, one error lists them all. The install is marked done only when all
  * files succeed, so the next launch tries again. `packRoot` is the shipped `pack/` folder.
  */
@@ -124,7 +124,7 @@ export async function installDefaultPack(packRoot: string, gameDir: string, emit
   const installed = await readInstalledVersion(statePath);
   if (installed === manifest.packVersion) return;
 
-  const work = manifest.entries.filter((entry) => !entry.needsReview);
+  const work = manifest.entries;
   const failures: string[] = [];
   let done = 0;
   for (const entry of work) {

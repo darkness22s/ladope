@@ -17,8 +17,17 @@ export function cacheDir(): string {
   return path.join(appRoot(), "minecraft");
 }
 
-/** The `pack/` folder shipped with the app: `default-pack.json` and its `overrides/`. */
+/**
+ * The `pack/` folder shipped with the app: `default-pack.json`, `mods/` and `overrides/`.
+ * A packaged build unpacks it next to app.asar (see `asarUnpack` in package.json). Electron's asar
+ * layer does not cover every fs call (fs.cp walks the tree with opendir, which fails inside an
+ * archive), so the pack must be read from real files.
+ */
 export function packDir(): string {
+  if (app.isPackaged) {
+    // getAppPath() is `<resources>/app.asar` when packaged.
+    return path.join(path.dirname(app.getAppPath()), "app.asar.unpacked", "pack");
+  }
   return path.join(app.getAppPath(), "pack");
 }
 

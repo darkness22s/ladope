@@ -4,7 +4,7 @@ The mods and resource packs in the Default pack come from the owner's SK Launche
 
 The table is a technical summary: the licence on each mod's Modrinth project (`license` field), checked 2026-12-11. Where Modrinth links a licence text, that text was read. This is not legal advice. Entries marked **flag** need a decision before shipping. Mods marked **Owner permission needed** are in the pack by the owner's decision in DESIGN.md.
 
-The files are fetched at build time by `scripts/fetch-default-pack.mjs` from the GitHub release `bundled-pack-v1`. Each zip is checked by SHA-256 before use. Entries in `default-pack.json` flagged `needsReview` are not installed at first launch, until they are reviewed.
+The files are fetched at build time by `scripts/fetch-default-pack.mjs` from the GitHub release `bundled-pack-v1`. Each zip is checked by SHA-256 before use. Entries in `default-pack.json` flagged `needsReview` are bundled and installed on first launch. They still need review for licence.
 
 Resource packs (`kind: resourcepack`) are not in this table. Their authors keep their own licences.
 

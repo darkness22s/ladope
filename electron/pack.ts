@@ -6,7 +6,9 @@ import { type Emit, getBytes, type Json } from "./download";
 import { writeAtomic } from "./paths";
 
 // The default pack: the user's own mods and resource packs, listed by Modrinth project, version and hash.
-// No mod jar or resource pack zip is stored in the repo. Each file is downloaded from Modrinth on first install.
+// No mod jar is stored in the repo. At build time scripts/fetch-default-mods.mjs fetches the mods into
+// pack/mods/ and the installer ships them. On first install a file is taken from that bundle when it
+// matches, and downloaded from Modrinth only when it is missing or wrong.
 
 export interface PackDownload {
   url: string;
@@ -112,8 +114,9 @@ function parseEntry(raw: Json, index: number): PackEntry {
 
 /**
  * Makes the instance match the default pack. Runs fully on the first install, and again only if
- * `packVersion` changes. Existing files with the right SHA-512 are kept. Anything else is downloaded
- * from Modrinth and checked before it is written. `packRoot` is the shipped `pack/` folder.
+ * `packVersion` changes. Existing files with the right SHA-512 are kept. Next come the copies bundled
+ * under `pack/` in the installer, if they match. Anything still missing is downloaded from Modrinth
+ * and checked before it is written. `packRoot` is the shipped `pack/` folder.
  */
 export async function installDefaultPack(packRoot: string, gameDir: string, emit: Emit): Promise<void> {
   const manifest = parseManifest(
@@ -128,7 +131,11 @@ export async function installDefaultPack(packRoot: string, gameDir: string, emit
   await runPool(work, DOWNLOAD_WORKERS, async (entry) => {
     if (entry.download === null) return;
     const folder = entry.kind === "mod" ? "mods" : "resourcepacks";
-    await ensureVerified(path.join(gameDir, folder, entry.file), entry.download);
+    await ensureVerified(
+      path.join(gameDir, folder, entry.file),
+      path.join(packRoot, folder, entry.file),
+      entry.download,
+    );
     done += 1;
     emit("Mods and resource packs", done, work.length);
   });
@@ -141,8 +148,13 @@ export async function installDefaultPack(packRoot: string, gameDir: string, emit
   await writeAtomic(statePath, Buffer.from(JSON.stringify({ packVersion: manifest.packVersion }, null, 2)));
 }
 
-async function ensureVerified(target: string, download: PackDownload): Promise<void> {
+async function ensureVerified(target: string, bundled: string, download: PackDownload): Promise<void> {
   if ((await sha512Of(target)) === download.sha512) return;
+  const fromPack = await readIfSha512(bundled, download.sha512);
+  if (fromPack !== null) {
+    await writeAtomic(target, fromPack);
+    return;
+  }
   const bytes = await getBytes(download.url);
   const got = createHash("sha512").update(bytes).digest("hex");
   if (got !== download.sha512) {
@@ -155,6 +167,16 @@ async function ensureVerified(target: string, download: PackDownload): Promise<v
 async function sha512Of(file: string): Promise<string | null> {
   try {
     return createHash("sha512").update(await fs.readFile(file)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+
+/** The file's bytes if its SHA-512 matches `sha512`, otherwise null (missing, unreadable or wrong). */
+async function readIfSha512(file: string, sha512: string): Promise<Buffer | null> {
+  try {
+    const bytes = await fs.readFile(file);
+    return createHash("sha512").update(bytes).digest("hex") === sha512 ? bytes : null;
   } catch {
     return null;
   }

@@ -142,8 +142,15 @@ export async function installDefaultPack(packRoot: string, gameDir: string, emit
 
   // Configs and options.txt (which lists the active packs) are copied on the first install only.
   // After that the user's own edits are kept.
+  // A failure here throws, so the UI shows it and the state file is not written. The next launch retries.
   if (installed === null) {
-    await fs.cp(path.join(packRoot, "overrides"), gameDir, { recursive: true, force: true });
+    const src = path.join(packRoot, "overrides");
+    try {
+      await fs.cp(src, gameDir, { recursive: true, force: true });
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new Error(`default pack: could not copy configs and options from ${src}: ${reason}`);
+    }
   }
   await writeAtomic(statePath, Buffer.from(JSON.stringify({ packVersion: manifest.packVersion }, null, 2)));
 }

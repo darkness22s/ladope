@@ -6,7 +6,7 @@
 // The files come from the owner's SK Launcher instance. Every file name must be listed in
 // pack/default-pack.json, and every listed file that is not flagged needsReview must be present.
 //
-// Usage: node scripts/fetch-default-pack.mjs   (uses PowerShell's Expand-Archive, so Windows only)
+// Usage: node scripts/fetch-default-pack.mjs   (uses Windows' built-in tar.exe to unpack, so Windows only)
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -77,11 +77,11 @@ async function listFiles(dir) {
 }
 
 function unzip(zipPath, dest) {
-  const result = spawnSync(
-    "powershell.exe",
-    ["-NoProfile", "-NonInteractive", "-Command", "Expand-Archive -LiteralPath $env:LADOPE_ZIP -DestinationPath $env:LADOPE_DEST -Force"],
-    { env: { ...process.env, LADOPE_ZIP: zipPath, LADOPE_DEST: dest }, stdio: "inherit" },
-  );
+  // Expand-Archive failed on the CI runner ("Cannot find an overload for ExtractToDirectory") and exited 0,
+  // which left the folder empty. bsdtar (System32\tar.exe, Windows 10+) reads zip files and reports real
+  // failures through its exit code. Use the absolute path so a GNU tar earlier on PATH is never picked up.
+  const tar = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+  const result = spawnSync(tar, ["-xf", zipPath, "-C", dest], { stdio: "inherit" });
   if (result.status !== 0) throw new Error(`could not unpack ${path.basename(zipPath)}`);
 }
 

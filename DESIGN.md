@@ -16,7 +16,8 @@ An Electron desktop app: a TypeScript main process (download, install, launch, s
 
 ## Default pack
 A capture script reads the SK Launcher instance once and writes a Modrinth pack (`.mrpack` layout) into the repo:
-- `mods/*.jar` and `*.jar.disabled`: looked up on Modrinth by SHA-1 (`POST /v2/version_files`). A match is listed in `modrinth.index.json` by URL and hash, so no jar is stored. Disabled mods keep `enabled: false`. A file with no match is flagged, and shipped only if the user made it or its licence allows it.
+- `mods/*.jar` and `*.jar.disabled`: looked up on Modrinth by SHA-1 (`POST /v2/version_files`). A match is listed in `modrinth.index.json` by URL and hash, so no jar is stored. Disabled mods keep `enabled: false`. A file with no match is flagged. It ships only if the user made it, its licence allows it, or it is listed in `pack/mods-licenses.md` with its licence and marked as needing the owner's permission.
+  - Note: the owner allows these flagged mods in the bundle: armorhud, creamykeys, maseffects-1.0.0, NameSkinChanger-v2, xaerominimap, xaeroworldmap, waveycapes, notenoughanimations, skinlayers3d, inventoryhud, sodium.
 - `resourcepacks/*.zip`: the same lookup. Packs the user made go in `overrides/resourcepacks/`.
 - `config/` and `options.txt`: the user's own settings, in `overrides/`.
 - Never copied: `versions/`, `libraries/`, `assets/`, bundled Java, logs, saves, account or token files.
@@ -41,7 +42,7 @@ On first run this pack becomes the "Default" instance.
 
 ## Risks
 - Mojang terms: Mojang must approve a new third-party app before it can use Minecraft login. Until then, login fails. Mojang files are never redistributed.
-- Licences: others' mods and packs may forbid redistribution, so the pack links to Modrinth instead of shipping them.
+- Licences: others' mods and packs may forbid redistribution, so the pack links to Modrinth instead of shipping them, except the owner-permitted mods in the Default pack section.
 - Unclear mods: herobot and vexbot may be bot or cheat tools that break server rules. Cosmetica uses a third-party service. All three need review.
 - Modrinth limit: 300 requests per minute per IP. Use batch endpoints, cache searches, back off on HTTP 429, send a unique User-Agent.
 - Unsigned installers may trip antivirus. Code signing costs money.

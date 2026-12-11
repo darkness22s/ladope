@@ -120,7 +120,7 @@ async function installBundle(bundle, tmp) {
     if (bundle.kind === "mod" && name.endsWith(".disabled") === entry.enabled) {
       throw new Error(`${bundle.zip}: ${name} does not match its enabled flag in default-pack.json`);
     }
-    if (entry.needsReview) console.log(`present but not installed (needsReview): ${bundle.kind} ${name}`);
+    if (entry.needsReview) console.log(`bundled and installed on first launch (needsReview): ${bundle.kind} ${name}`);
   }
   for (const [name, entry] of listed) {
     if (!found.has(name) && !entry.needsReview) {

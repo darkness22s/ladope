@@ -13,16 +13,16 @@ Resource packs (`kind: resourcepack`) are not in this table. Their authors keep 
 | appleskin-fabric-mc1.21.11-3.0.8.jar | AppleSkin | on | Unlicense | Yes |  |
 | armorhud-8.1.1.3-1.21.11-fabric.jar.disabled | Armor Durability HUD | off (.disabled) | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | **Owner permission needed.** Disabled. ARR per Modrinth. |
 | bettershieldsounds-1.9.2+mc1.21.11.jar | BetterShields | on | MPL-2.0 | Yes |  |
-| ClientSideCrystals-1.21.11.jar | ClientSideCrystals (no Modrinth project) | on | none on Modrinth | UNKNOWN (flag) | No Modrinth match, so no source and no licence. Not installed until reviewed (`needsReview`). |
+| ClientSideCrystals-1.21.11.jar | ClientSideCrystals (no Modrinth project) | on | none on Modrinth | UNKNOWN (flag) | No Modrinth match, so no source and no licence. Bundled and installed on first launch; still needs review (`needsReview`). |
 | cloth-config-21.11.153-fabric.jar | Cloth Config API | on | LGPL-3.0-only | Yes, copyleft (source must be offered) |  |
 | combat-hitbox-1.0.10.jar | Combat Hitboxes | on | Apache-2.0 | Yes |  |
-| cosmetica-fabric-2.0.1-1.21.11.jar | Cosmetica | on | Apache-2.0 | Yes | Apache-2.0, but on the DESIGN.md review list (third-party service). Not installed until reviewed (`needsReview`). |
+| cosmetica-fabric-2.0.1-1.21.11.jar | Cosmetica | on | Apache-2.0 | Yes | Apache-2.0, but on the DESIGN.md review list (third-party service). Bundled and installed on first launch; still needs review (`needsReview`). |
 | CreamyKeys-1.21.X-26.X.jar | CreamyKeys | on | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | **Owner permission needed.** ARR per Modrinth. |
 | crosshairindicator-1.0.3.jar | Crosshair Indicator | on | CC0-1.0 | Yes |  |
 | fabric-api-0.141.4+1.21.11.jar | Fabric API | on | Apache-2.0 | Yes |  |
 | fabric-language-kotlin-1.13.12+kotlin.2.4.0.jar | Fabric Language Kotlin | on | Apache-2.0 | Yes |  |
 | Gamma-Utils-2.5.10+mc1.21.11.jar | Gamma Utils (Fullbright) | on | LGPL-3.0-only | Yes, copyleft (source must be offered) |  |
-| herobot-1.21.11-1.4.3+v260315.jar | HeroBot | on | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | Licence page 404s; ARR per Modrinth. On the DESIGN.md review list. Not installed until reviewed (`needsReview`). |
+| herobot-1.21.11-1.4.3+v260315.jar | HeroBot | on | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | Licence page 404s; ARR per Modrinth. On the DESIGN.md review list. Bundled and installed on first launch; still needs review (`needsReview`). |
 | herosanchoroptimizer-1.1.4.jar | Hero's Anchor Optimizer | on | MIT | Yes |  |
 | inventoryhud.fabric.1.21.11-3.4.29.jar | InventoryHUD+ | on | LicenseRef-All-Rights-Reserved | Conditional: author allows inclusion in modpacks, but says hosting is only on CurseForge and Modrinth | **Owner permission needed.** Author licence page (dmitrylovin.com/LICENSE-INVHUD) allows inclusion in modpacks. |
 | Marlow Crystal Optimizer.jar | Marlow's Crystal Optimizer | on | MIT | Yes |  |
@@ -48,7 +48,7 @@ Resource packs (`kind: resourcepack`) are not in this table. Their authors keep 
 | totemcounter-1.11.2+mc1.21.11.jar | TotemCounter | on | MIT | Yes |  |
 | ukulib-1.10.2+1.21.11.jar | ukulib | on | MPL-2.0 | Yes |  |
 | ukus-armor-hud-0.10.2+mc1.21.11.jar | uku's Armor HUD | on | MIT | Yes |  |
-| vexbot-3.2.30+mc1.21.11.jar | VexBot | on | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | ARR per Modrinth (the IconDice copyright page did not show the terms). On the DESIGN.md review list. Not installed until reviewed (`needsReview`). |
+| vexbot-3.2.30+mc1.21.11.jar | VexBot | on | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | ARR per Modrinth (the IconDice copyright page did not show the terms). On the DESIGN.md review list. Bundled and installed on first launch; still needs review (`needsReview`). |
 | WalksyLib-0.9.992+1.21.11.jar | WalksyLib | on | MIT | Yes |  |
 | waveycapes-fabric-1.9.2-mc1.21.11.jar | Wavey Capes | on | LicenseRef-tr7zw-Protective-License | NO (flag): grants use, modify and compile, but not redistribution | **Owner permission needed.** tr7zw Protective License (github.com/tr7zw/WaveyCapes/LICENSE): use, modify and compile only. |
 | xaerominimap-fabric-1.21.11-26.1.4.jar.disabled | Xaero's Minimap | off (.disabled) | LicenseRef-All-Rights-Reserved | NO (flag): all rights reserved | **Owner permission needed.** Disabled. ARR per Modrinth. |

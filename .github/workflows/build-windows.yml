@@ -24,8 +24,8 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Fetch and verify the default pack's mods into pack/mods
-        run: node scripts/fetch-default-mods.mjs
+      - name: Fetch, verify and unpack the default pack's mods and resource packs
+        run: node scripts/fetch-default-pack.mjs
 
       - name: Typecheck, build and test
         run: |

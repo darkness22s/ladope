@@ -4,8 +4,9 @@ build/
 
 # Launcher data and Mojang / third-party game files: never committed
 instances/
-# Fetched into the installer by scripts/fetch-default-mods.mjs at build time. Never committed.
+# Fetched into the installer by scripts/fetch-default-pack.mjs at build time. Never committed.
 pack/mods/
+pack/resourcepacks/
 *.jar
 *.jar.disabled
 *.zip

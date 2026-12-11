@@ -1,7 +1,7 @@
 {
     "schema":  1,
     "name":  "Default",
-    "packVersion":  "1",
+    "packVersion":  "2",
     "minecraft":  "1.21.11",
     "loader":  "fabric",
     "loaderVersion":  "0.20.1",

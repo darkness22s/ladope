@@ -6,10 +6,11 @@
   "private": true,
   "main": "build/electron/main.js",
   "scripts": {
+    "test:pack": "node --test scripts/capture-default-pack.test.mjs",
     "build:ui": "vite build",
     "build:electron": "tsc -p tsconfig.electron.json",
     "build": "tsc --noEmit -p tsconfig.json && npm run build:ui && npm run build:electron",
-    "test": "npm run build:electron && node --test build/electron/download.test.js build/electron/pack.test.js build/electron/natives.test.js build/electron/playtime.test.js scripts/capture-default-pack.test.mjs",
+    "test": "npm run build:electron && node --test build/electron/download.test.js build/electron/pack.test.js build/electron/natives.test.js build/electron/playtime.test.js && npm run test:core --if-present && npm run test:store --if-present && npm run test:pack --if-present",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis --publish never"
   },

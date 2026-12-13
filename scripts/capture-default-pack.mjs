@@ -12,7 +12,8 @@
 // Usage:
 //   node scripts/capture-default-pack.mjs --source <SK Launcher game folder> [--out pack] [--allow <list.json>] [--force]
 //
-// --force replaces an existing modrinth.index.json and overrides/ in the output folder.
+// --force replaces an existing modrinth.index.json and overrides/ in the output folder. Without it the
+// script stops before touching either (pack/overrides/ is committed and holds the owner's own files).
 
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -25,8 +26,11 @@ const MC_VERSION = "1.21.11";
 const LOADER_VERSION = "0.20.1";
 const BATCH = 100;
 const ATTEMPTS = 4;
-/** Config files that hold tokens or accounts are never copied, even inside config/. */
-const SECRET_NAME = /(^|[\\/])(accounts?\.json|auth.*\.json|.*\.token)$/i;
+/**
+ * Config files that may hold tokens, sessions or accounts are never copied, even inside config/. Any path
+ * part counts, so a whole `tokens/` or `auth/` folder is skipped too. Leaving out too much is the safe side.
+ */
+const SECRET_NAME = /(^|[\\/])[^\\/]*(account|auth|token|session|credential|secret|password)[^\\/]*([\\/]|$)|\.(key|pem)$/i;
 
 export const sha1Hex = (bytes) => createHash("sha1").update(bytes).digest("hex");
 export const sha512Hex = (bytes) => createHash("sha512").update(bytes).digest("hex");
@@ -101,7 +105,9 @@ async function fetchWithRetry(url, init, fetchImpl) {
       });
       if (res.status === 429 || res.status >= 500) {
         lastErr = `HTTP ${res.status}`;
-        const wait = Number(res.headers?.get?.("retry-after")) * 1000 || 1000 * attempt;
+        // Retry-After, else Modrinth's X-Ratelimit-Reset (seconds), else a growing delay.
+        const header = (name) => Number(res.headers?.get?.(name)) * 1000;
+        const wait = header("retry-after") || header("x-ratelimit-reset") || 1000 * attempt;
         await new Promise((r) => setTimeout(r, wait));
         continue;
       }
@@ -210,8 +216,11 @@ export async function readSource(source) {
  */
 export async function writePack({ source, out, name, allow, force, fetchImpl = fetch }) {
   const indexPath = path.join(out, "modrinth.index.json");
-  if (!force && (await exists(indexPath))) {
-    throw new Error(`${indexPath} already exists. Pass --force to replace it.`);
+  const overrides = path.join(out, "overrides");
+  if (!force) {
+    for (const p of [indexPath, overrides]) {
+      if (await exists(p)) throw new Error(`${p} already exists. Pass --force to replace it.`);
+    }
   }
   const files = await readSource(source);
   const versions = await lookupVersions(files.map((f) => f.sha1), fetchImpl);
@@ -219,8 +228,7 @@ export async function writePack({ source, out, name, allow, force, fetchImpl = f
   const projects = await lookupProjects(projectIds, fetchImpl);
   const { entries, flagged } = matchFiles(files, versions, projects);
 
-  const overrides = path.join(out, "overrides");
-  await fs.rm(overrides, { recursive: true, force: true });
+  await fs.rm(overrides, { recursive: true, force: true }); // reached only with --force, or when it is absent
   const allowed = new Set(allow);
   const shipped = [];
   const held = [];

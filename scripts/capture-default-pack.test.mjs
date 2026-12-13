@@ -126,6 +126,8 @@ async function fixture() {
   await write("config/mod.json", "{}");
   await write("config/accounts.json", "secret");
   await write("config/deep/tokens.token", "secret");
+  await write("config/auth/state.dat", "secret");
+  await write("config/somemod/session-cache.json", "secret");
   await write("options.txt", "lang:en_us");
   // Never copied, even though they sit in the same folder:
   await write("versions/1.21.11/1.21.11.jar", "client");
@@ -208,6 +210,21 @@ test("refuses to replace an existing index unless forced", async () => {
     assert.equal(await fs.readFile(path.join(out, "modrinth.index.json"), "utf8"), "{}");
     await writePack({ source, out, name: "Default", allow: [], force: true, fetchImpl });
     assert.notEqual(await fs.readFile(path.join(out, "modrinth.index.json"), "utf8"), "{}");
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
+});
+
+test("never deletes an existing overrides/ folder without --force, even with no index yet", async () => {
+  const { base, source, out } = await fixture();
+  try {
+    const { fetchImpl } = fakeModrinth({}, {});
+    const own = path.join(out, "overrides", "resourcepacks", "mine.zip");
+    await fs.mkdir(path.dirname(own), { recursive: true });
+    await fs.writeFile(own, "owner's pack");
+    await assert.rejects(writePack({ source, out, name: "Default", allow: [], force: false, fetchImpl }), /--force/);
+    assert.equal(await fs.readFile(own, "utf8"), "owner's pack");
+    assert.equal(await exists(path.join(out, "modrinth.index.json")), false);
   } finally {
     await fs.rm(base, { recursive: true, force: true });
   }

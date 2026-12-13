@@ -21,7 +21,11 @@ runtime/
 jre/
 versions/
 libraries/
-assets/
+# Mojang asset folders only: the repo's own assets/ (icons, build resources) must stay visible to git.
+assets/indexes/
+assets/objects/
+assets/log_configs/
+assets/skins/
 logs/
 saves/
 tokens/

@@ -31,21 +31,28 @@ the installer and attaches it to a GitHub release when a `v*` tag is pushed.
 
 ## The default pack
 
-`pack/` holds the Default instance's contents, in Modrinth `.mrpack` layout:
+`pack/` holds the Default instance's contents. No jar is stored in the repo.
 
-- `pack/modrinth.index.json` lists each mod and resource pack by URL and SHA-1 / SHA-512. No jar is stored in the repo.
-  Disabled mods keep `enabled: false` and their `.jar.disabled` name.
+- `pack/default-pack.json` is what the app reads today (`electron/pack.ts`). It lists each mod and resource
+  pack with its Modrinth project, version, URL and hashes. Disabled mods keep `enabled: false`.
 - `pack/overrides/` holds `config/`, `options.txt`, and any user-made files.
 - `pack/mods-licenses.md` records each mod's licence and which files the owner has cleared for the bundle.
+- `pack/modrinth.index.json` (Modrinth `.mrpack` layout) is written by the capture script below. The app does
+  not read it yet; moving `electron/pack.ts` over to it is still to do.
 
-The index is written once, from the owner's SK Launcher instance, by:
+Note: the release build currently also downloads the pack's jars from the `bundled-pack-v1` GitHub release
+into the installer (`scripts/fetch-default-pack.mjs`). DESIGN.md asks for links to Modrinth instead, so that
+others' mods are not redistributed.
+
+The `.mrpack` index is written once, from the owner's SK Launcher instance, by:
 
 ```sh
 node scripts/capture-default-pack.mjs --source "<SK Launcher game folder>" --out pack --allow <list.json>
 ```
 
 `--allow` is a JSON list of file names that may be copied into `overrides/` even though Modrinth does not
-know them. Without `--force`, the script will not replace an existing index.
+know them. Without `--force`, the script stops if `modrinth.index.json` or `overrides/` already exists, so it
+never deletes the committed overrides; with `--force` it replaces both.
 
 Never copied: `versions/`, `libraries/`, `assets/`, bundled Java, logs, saves, and account or token files.
 

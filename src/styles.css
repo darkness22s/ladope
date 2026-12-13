@@ -46,6 +46,7 @@ body.booting .shell { visibility: hidden; }
 .rail-empty { padding: 10px 8px; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .rail-foot { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 4px; }
 .rail-foot .spacer { flex: 1; }
+.rail-total { font-size: 12px; color: var(--muted); white-space: nowrap; margin-right: 6px; }
 .inst-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; transition: background 0.12s ease; }
 .inst-row:hover { background: var(--hover); }
 .inst-row:active { background: var(--press); }

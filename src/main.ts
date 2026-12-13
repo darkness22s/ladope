@@ -25,6 +25,7 @@ const ui = {
   shell: byId("shell"),
   list: byId("instList"),
   newInst: byId("newInst"),
+  railTotal: byId("railTotal"),
   themeTgl: byId("themeTgl"),
   loadError: byId("loadError"),
   loadErrorText: byId("loadErrorText"),
@@ -179,6 +180,8 @@ function selectedInstance(): Instance | null {
 function renderRail(): void {
   // The rows are rebuilt on every refresh (a playtime tick causes one), so keep keyboard focus on the same instance.
   const focusedId = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.id : undefined;
+  const totalSeconds = instances.reduce((sum, inst) => sum + inst.playtimeSeconds, 0);
+  ui.railTotal.textContent = `${formatDuration(totalSeconds)} in total`;
   ui.list.replaceChildren();
   if (instances.length === 0) {
     ui.list.appendChild(h("p", "rail-empty", "No instances yet."));
@@ -375,7 +378,7 @@ async function saveSettingsNow(): Promise<void> {
     username: ui.username.value,
     ramMb: Number(ui.ram.value),
     javaPath: ui.java.value.trim() || null,
-    theme: settings.theme,
+    theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
   };
   try {
     fillSettings(await window.ladope.saveSettings(next));
@@ -452,7 +455,11 @@ function wire(): void {
     if (event.target === ui.cfmScrim) closeDialog();
   });
 
-  ui.themeTgl.addEventListener("click", () => applyTheme(!document.documentElement.classList.contains("dark")));
+  // The theme is kept in the browser store (so it applies before settings load) and in settings.json.
+  ui.themeTgl.addEventListener("click", () => {
+    applyTheme(!document.documentElement.classList.contains("dark"));
+    void saveSettingsNow();
+  });
 
   ui.username.addEventListener("change", () => void saveSettingsNow());
   ui.ram.addEventListener("change", () => void saveSettingsNow());

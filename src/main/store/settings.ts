@@ -44,9 +44,11 @@ export class GlobalSettingsStore {
   update(patch: Partial<GlobalSettings>): Promise<GlobalSettings> {
     return serialize(this.file, async () => {
       const raw = await readJsonOrNull(this.file);
-      const current = sanitizeGlobal(typeof raw === "object" && raw !== null ? (raw as Partial<GlobalSettings>) : {});
+      const kept = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+      const current = sanitizeGlobal(kept as Partial<GlobalSettings>);
       const next = sanitizeGlobal({ ...current, ...patch });
-      await writeJsonAtomic(this.file, next);
+      // Keys this store does not own (electron/settings.ts keeps `username` here) are written back unchanged.
+      await writeJsonAtomic(this.file, { ...kept, ...next });
       return next;
     });
   }

@@ -7,7 +7,26 @@ import * as path from "node:path";
 import { readJsonOrNull, serialize, writeJsonAtomic } from "./atomic";
 import { MC_VERSION, MOD_LOADER, type InstanceFile, type InstanceSettings } from "./types";
 
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+// Same rule as electron/paths.ts instanceDir: lower case only, so two ids never name one Windows folder.
+const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Local calendar day as "YYYY-MM-DD", the key used by playtimeByDay (same as electron/playtime.ts). */
+export function localDay(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Adds played seconds to the total and to the day `at` falls on, and sets lastPlayed. */
+export function withPlaytime(inst: InstanceFile, seconds: number, at: number): InstanceFile {
+  const day = localDay(new Date(at));
+  return {
+    ...inst,
+    playtimeSeconds: inst.playtimeSeconds + seconds,
+    playtimeByDay: { ...inst.playtimeByDay, [day]: (inst.playtimeByDay[day] ?? 0) + seconds },
+    lastPlayed: new Date(at).toISOString(),
+  };
+}
 
 export function assertInstanceId(id: string): void {
   if (!ID_PATTERN.test(id)) throw new Error(`Invalid instance id: ${id}`);
@@ -22,9 +41,11 @@ export function newInstance(id: string, name: string): InstanceFile {
   return {
     id,
     name,
+    createdAt: new Date().toISOString(),
     mcVersion: MC_VERSION,
     loader: MOD_LOADER,
     playtimeSeconds: 0,
+    playtimeByDay: {},
     lastPlayed: null,
     settings: defaultInstanceSettings(),
     mods: [],
@@ -37,12 +58,22 @@ function parseInstance(id: string, raw: unknown): InstanceFile {
   if (typeof raw !== "object" || raw === null) return base;
   const r = raw as Record<string, unknown>;
   const s = (typeof r.settings === "object" && r.settings !== null ? r.settings : {}) as Record<string, unknown>;
+  const byDay: Record<string, number> = {};
+  if (typeof r.playtimeByDay === "object" && r.playtimeByDay !== null) {
+    for (const [day, secs] of Object.entries(r.playtimeByDay as Record<string, unknown>)) {
+      if (DAY_PATTERN.test(day) && typeof secs === "number" && Number.isFinite(secs) && secs > 0) byDay[day] = Math.floor(secs);
+    }
+  }
+  const stored = typeof r.playtimeSeconds === "number" && r.playtimeSeconds >= 0 ? Math.floor(r.playtimeSeconds) : 0;
   return {
     id,
     name: typeof r.name === "string" ? r.name : base.name,
+    createdAt: typeof r.createdAt === "string" ? r.createdAt : base.createdAt,
     mcVersion: MC_VERSION,
     loader: MOD_LOADER,
-    playtimeSeconds: typeof r.playtimeSeconds === "number" && r.playtimeSeconds >= 0 ? Math.floor(r.playtimeSeconds) : 0,
+    // electron/ only adds to playtimeByDay, so the total is at least their sum.
+    playtimeSeconds: Math.max(stored, Object.values(byDay).reduce((a, b) => a + b, 0)),
+    playtimeByDay: byDay,
     lastPlayed: typeof r.lastPlayed === "string" ? r.lastPlayed : null,
     settings: {
       ramMb: typeof s.ramMb === "number" ? s.ramMb : null,
@@ -92,8 +123,11 @@ export class InstanceStore {
   update(id: string, change: (current: InstanceFile) => InstanceFile): Promise<InstanceFile> {
     const file = this.fileOf(id);
     return serialize(file, async () => {
-      const next = change(parseInstance(id, await readJsonOrNull(file)));
-      await writeJsonAtomic(file, next);
+      const raw = await readJsonOrNull(file);
+      const next = change(parseInstance(id, raw));
+      // Keys written by other parts of the launcher are kept, not dropped.
+      const kept = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+      await writeJsonAtomic(file, { ...kept, ...next });
       return next;
     });
   }

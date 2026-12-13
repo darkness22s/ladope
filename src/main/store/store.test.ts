@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { readJsonOrNull, serialize, writeJsonAtomic } from "./atomic";
-import { InstanceStore, newInstance, totalPlaytimeSeconds } from "./instances";
+import { InstanceStore, localDay, newInstance, totalPlaytimeSeconds, withPlaytime } from "./instances";
 import { GlobalSettingsStore, sanitizeGlobal, RAM_MAX_MB, RAM_MIN_MB } from "./settings";
 
 async function tempDir(): Promise<string> {
@@ -85,4 +85,39 @@ test("sanitizeGlobal clamps RAM and replaces bad values with defaults", () => {
 test("readJsonOrNull returns null for a missing file", async () => {
   const dir = await tempDir();
   assert.equal(await readJsonOrNull(path.join(dir, "none.json")), null);
+});
+
+test("instance updates keep keys other code wrote, and playtime lands in the day bucket too", async () => {
+  const dir = await tempDir();
+  const store = new InstanceStore(path.join(dir, "instances"));
+  await fs.mkdir(store.dirOf("default"), { recursive: true });
+  // Written by electron/instances.ts: no playtimeSeconds, a per-day map, and a key this store does not know.
+  await fs.writeFile(
+    store.fileOf("default"),
+    JSON.stringify({ name: "Default", createdAt: "2026-01-01T00:00:00Z", lastPlayed: null, playtimeByDay: { "2026-01-02": 90 }, extra: 1 }),
+  );
+  assert.equal((await store.read("default")).playtimeSeconds, 90, "the total is never below the day buckets");
+  const at = new Date(2026, 0, 3, 12).getTime();
+  await store.update("default", (c) => withPlaytime(c, 60, at));
+  const raw = JSON.parse(await fs.readFile(store.fileOf("default"), "utf8"));
+  assert.equal(raw.extra, 1);
+  assert.equal(raw.createdAt, "2026-01-01T00:00:00Z");
+  assert.deepEqual(raw.playtimeByDay, { "2026-01-02": 90, [localDay(new Date(at))]: 60 });
+  assert.equal(raw.playtimeSeconds, 150);
+  assert.equal(raw.lastPlayed, new Date(at).toISOString());
+});
+
+test("instance ids follow electron/paths.ts: lower case only", () => {
+  const store = new InstanceStore("/root/instances");
+  assert.throws(() => store.dirOf("Default"), /Invalid instance id/);
+  assert.ok(store.dirOf("my-pack-2").endsWith("my-pack-2"));
+});
+
+test("a settings change keeps keys this store does not own, such as the player name", async () => {
+  const dir = await tempDir();
+  await fs.writeFile(path.join(dir, "settings.json"), JSON.stringify({ username: "Alex", ramMb: 4096, javaPath: null, theme: "dark" }));
+  await new GlobalSettingsStore(dir).update({ ramMb: 6144 });
+  const raw = JSON.parse(await fs.readFile(path.join(dir, "settings.json"), "utf8"));
+  assert.equal(raw.username, "Alex");
+  assert.equal(raw.ramMb, 6144);
 });

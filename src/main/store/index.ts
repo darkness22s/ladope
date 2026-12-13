@@ -9,9 +9,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { downloadBytes, installJar, jarFileName } from "./download";
+import { downloadBytes, installJar, jarFileName, sha512Hex } from "./download";
 import type { HttpGet } from "./http";
-import { InstanceStore } from "./instances";
+import { InstanceStore, withPlaytime } from "./instances";
 import { ModrinthClient } from "./modrinth";
 import { formatBlockers, type InstallPlan, planInstall, planProjectIds } from "./plan";
 import { type GameProcessEvents, PlaytimeTracker } from "./playtime";
@@ -21,8 +21,8 @@ import type { InstalledMod, SearchPage } from "./types";
 export * from "./types";
 export { ModrinthClient, ModrinthError, REQUESTS_PER_MINUTE, USER_AGENT } from "./modrinth";
 export { formatBlockers, pickVersion, planInstall, type InstallPlan, type PlannedMod, type Blocker } from "./plan";
-export { PlaytimeTracker, type GameProcessEvents, type GameProcessStart, type GameProcessExit, FLUSH_INTERVAL_MS } from "./playtime";
-export { InstanceStore, totalPlaytimeSeconds } from "./instances";
+export { PlaytimeTracker, gameEventsFromCore, type GameProcessEvents, type GameProcessStart, type GameProcessExit, FLUSH_INTERVAL_MS } from "./playtime";
+export { InstanceStore, localDay, totalPlaytimeSeconds, withPlaytime } from "./instances";
 export { GlobalSettingsStore, sanitizeGlobal } from "./settings";
 export type { HttpGet, HttpResponse } from "./http";
 
@@ -87,17 +87,49 @@ export function createModStore(options: StoreOptions): ModStore {
   const playtime = new PlaytimeTracker(
     {
       addPlaytime: (instanceId, seconds, at) =>
-        instances
-          .update(instanceId, (cur) => ({
-            ...cur,
-            playtimeSeconds: cur.playtimeSeconds + seconds,
-            lastPlayed: new Date(at).toISOString(),
-          }))
-          .then(() => undefined),
+        instances.update(instanceId, (cur) => withPlaytime(cur, seconds, at)).then(() => undefined),
     },
     { clock: now, onError },
   );
   const detach = options.events ? playtime.attach(options.events) : () => undefined;
+
+  /**
+   * The recorded mods plus every jar in the mods folder that is not recorded (the Default pack's mods, or
+   * jars added by hand). Those are matched on Modrinth by SHA-512, so a mod already present is skipped by
+   * project id or hash, not installed a second time under another file name.
+   */
+  async function presentMods(instanceId: string, recorded: InstalledMod[]): Promise<InstalledMod[]> {
+    const known = new Set(recorded.map((m) => m.filename));
+    let names: string[];
+    try {
+      names = await fs.readdir(instances.modsDirOf(instanceId));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return recorded;
+      throw err;
+    }
+    const extra: InstalledMod[] = [];
+    for (const name of names) {
+      const jar = name.replace(/\.disabled$/i, "");
+      if (!/\.jar$/i.test(jar) || known.has(jar) || known.has(name)) continue;
+      const sha512 = sha512Hex(await fs.readFile(path.join(instances.modsDirOf(instanceId), name)));
+      const version = await client.versionByHash(sha512).catch((err: unknown) => {
+        onError(err);
+        return null; // still matched by hash below
+      });
+      extra.push({
+        projectId: version?.projectId ?? "",
+        versionId: version?.id ?? "",
+        title: name,
+        filename: name,
+        sha512,
+        incompatibleWith: (version?.dependencies ?? [])
+          .filter((d) => d.dependencyType === "incompatible" && d.projectId !== null)
+          .map((d) => d.projectId as string),
+        installedAt: "",
+      });
+    }
+    return [...recorded, ...extra];
+  }
 
   // Titles are fetched in one batch. A failed title lookup is not fatal: the ids are shown instead.
   async function describe(plan: InstallPlan): Promise<PlanView> {
@@ -123,13 +155,13 @@ export function createModStore(options: StoreOptions): ModStore {
 
     async planModInstall(instanceId, projectId, include = []) {
       const inst = await instances.read(instanceId);
-      const plan = await planInstall(client, { projectId, installed: inst.mods, include });
+      const plan = await planInstall(client, { projectId, installed: await presentMods(instanceId, inst.mods), include });
       return describe(plan);
     },
 
     async installMod(instanceId, projectId, include = []) {
       const inst = await instances.read(instanceId);
-      const plan = await planInstall(client, { projectId, installed: inst.mods, include });
+      const plan = await planInstall(client, { projectId, installed: await presentMods(instanceId, inst.mods), include });
       const view = await describe(plan);
       if (view.messages.length > 0) throw new InstallBlockedError(view.messages);
 

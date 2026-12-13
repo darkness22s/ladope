@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { test } from "node:test";
 
-import { FLUSH_INTERVAL_MS, type GameProcessEvents, PlaytimeTracker, wholeSecondsBetween } from "./playtime";
+import { FLUSH_INTERVAL_MS, gameEventsFromCore, type GameProcessEvents, PlaytimeTracker, wholeSecondsBetween } from "./playtime";
 
 /** Fake clock and timers. The tests move time forward and fire the interval by hand. */
 function harness() {
@@ -159,4 +160,21 @@ test("attach wires start and exit events from a stub, and detach removes both", 
   assert.equal(h.total(), 120);
   detach();
   assert.deepEqual(offStart.sort(), ["exit", "start"]);
+});
+
+test("gameEventsFromCore maps ladope-core's started/exited events and unsubscribes", () => {
+  const core = new EventEmitter();
+  const seen: unknown[] = [];
+  const events = gameEventsFromCore(core);
+  const offStart = events.onStart((e) => seen.push(e));
+  const offExit = events.onExit((e) => seen.push(e));
+  core.emit("started", { instanceId: "default", pid: 7, startedAt: 1000 });
+  core.emit("exited", { instanceId: "default", pid: 7, startedAt: 1000, endedAt: 5000, code: 0, signal: null });
+  assert.deepEqual(seen, [
+    { instanceId: "default", startedAt: 1000 },
+    { instanceId: "default", exitedAt: 5000 },
+  ]);
+  offStart();
+  offExit();
+  assert.equal(core.listenerCount("started") + core.listenerCount("exited"), 0);
 });

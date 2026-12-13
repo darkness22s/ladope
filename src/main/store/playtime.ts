@@ -24,6 +24,31 @@ export interface GameProcessEvents {
   onExit(listener: (event: GameProcessExit) => void): () => void;
 }
 
+/** The part of an EventEmitter the adapter below needs. */
+export interface EmitterLike {
+  on(event: string, listener: (payload: never) => void): unknown;
+  off(event: string, listener: (payload: never) => void): unknown;
+}
+
+/**
+ * Adapts ladope-core's emitter (`started` {instanceId, startedAt}, `exited` {instanceId, endedAt}) to
+ * GameProcessEvents:  createModStore({ ..., events: gameEventsFromCore(core) }).
+ */
+export function gameEventsFromCore(core: EmitterLike): GameProcessEvents {
+  return {
+    onStart(listener) {
+      const l = (e: { instanceId: string; startedAt: number }): void => listener({ instanceId: e.instanceId, startedAt: e.startedAt });
+      core.on("started", l);
+      return () => void core.off("started", l);
+    },
+    onExit(listener) {
+      const l = (e: { instanceId: string; endedAt: number }): void => listener({ instanceId: e.instanceId, exitedAt: e.endedAt });
+      core.on("exited", l);
+      return () => void core.off("exited", l);
+    },
+  };
+}
+
 /** Writes playtime. `at` is the time the seconds were counted up to. */
 export interface PlaytimeSink {
   addPlaytime(instanceId: string, seconds: number, at: number): Promise<void>;

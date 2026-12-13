@@ -1,7 +1,7 @@
 /**
  * Entry point for the main process. Other modules call only this file:
  *
- *   const core = new LadobeCore({ appDataDir: app.getPath("appData") });
+ *   const core = new LadopeCore({ appDataDir: app.getPath("appData") });
  *   core.on("progress", ...); core.on("started", ...); core.on("exited", ...); core.on("failed", ...);
  *   await core.play({ instanceId, gameDir, maxMemoryMb });
  *
@@ -23,7 +23,7 @@ export { GAME_EVENTS, type GameExited, type GameFailed, type GameStarted } from 
 export { type Installation } from "./install";
 
 export interface CoreOptions {
-  /** `app.getPath("appData")`, so the cache goes to `<appData>\Ladobe\`. */
+  /** `app.getPath("appData")`, so the cache goes to `<appData>\Ladope\`. */
   appDataDir: string;
   auth?: AuthProvider;
   /** Injected for tests. Defaults to the global fetch with the launcher's User-Agent. */
@@ -62,7 +62,7 @@ export async function checkCustomJava(file: string): Promise<string> {
  * Events: `progress` (ProgressEvent), `started` (GameStarted), `exited` (GameExited), `failed` (GameFailed).
  * One instance of this class per app is enough.
  */
-export class LadobeCore extends EventEmitter {
+export class LadopeCore extends EventEmitter {
   private readonly cache: CachePaths;
   private readonly deps: DownloadDeps;
   private readonly auth: AuthProvider;
@@ -74,7 +74,7 @@ export class LadobeCore extends EventEmitter {
     this.auth = opts.auth ?? notApprovedAuth;
   }
 
-  /** The cache root, `<appData>\Ladobe`. */
+  /** The cache root, `<appData>\Ladope`. */
   get cacheRoot(): string {
     return this.cache.root;
   }
@@ -99,7 +99,8 @@ export class LadobeCore extends EventEmitter {
    * Resolves with the process id once the process has spawned. The exit comes later as `exited`.
    */
   async play(req: PlayRequest): Promise<{ pid: number }> {
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(req.instanceId)) throw new Error(`invalid instance id: ${req.instanceId}`);
+    // Same rule as electron/paths.ts instanceDir: lower case only, so two ids never name one Windows folder.
+    if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(req.instanceId)) throw new Error(`invalid instance id: ${req.instanceId}`);
     const session = await this.login();
     const customJava = req.customJavaPath ? await checkCustomJava(req.customJavaPath) : null;
     const install = await this.install(req.instanceId, customJava);

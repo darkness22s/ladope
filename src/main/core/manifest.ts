@@ -146,16 +146,17 @@ export function parseVersionJson(json: unknown, ctx = WINDOWS_X64): VersionInfo 
   };
 }
 
-/** Reads an asset index into a list of object hashes. Each object is stored under its own SHA-1. */
+/** Reads an asset index into a list of distinct object hashes. Each object is stored under its own SHA-1. */
 export function parseAssetIndex(json: unknown): AssetObject[] {
   const objects = isObj(json) && isObj(json.objects) ? json.objects : {};
-  const out: AssetObject[] = [];
+  // Many asset names share one object, so each hash is listed once.
+  const seen = new Set<string>();
   for (const v of Object.values(objects)) {
     const hash = isObj(v) ? str(v.hash) : null;
     if (hash === null || !/^[0-9a-f]{40}$/.test(hash)) throw new Error("asset index has a bad hash");
-    out.push({ hash });
+    seen.add(hash);
   }
-  return out;
+  return [...seen].map((hash) => ({ hash }));
 }
 
 /** Picks the Java 21 runtime component for Windows x64 out of Mojang's runtime index. */

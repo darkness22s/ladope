@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile, stat } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
 import { ChecksumError, ensureFile, type FetchLike, sha1Hex, sha1Matches, verifySha1 } from "./download";
+import { withMavenSha1 } from "./install";
 
 // These tests use fixtures and a fake fetch. Nothing is downloaded from Mojang.
 const ABC_SHA1 = "a9993e364706816aba3e25717850c26c9cd0d89d";
@@ -44,7 +45,7 @@ test("verifySha1: null skips the check, a mismatch throws ChecksumError", () => 
 });
 
 test("ensureFile writes a file whose SHA-1 matches and skips it on the next call", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "ladobe-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "ladope-core-"));
   try {
     const file = path.join(dir, "nested", "x.txt");
     const { fetch, calls } = fakeFetch(enc("abc"));
@@ -60,7 +61,7 @@ test("ensureFile writes a file whose SHA-1 matches and skips it on the next call
 });
 
 test("ensureFile rejects a bad download and leaves no file behind", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "ladobe-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "ladope-core-"));
   try {
     const file = path.join(dir, "x.txt");
     const { fetch } = fakeFetch(enc("tampered"));
@@ -69,14 +70,14 @@ test("ensureFile rejects a bad download and leaves no file behind", async () => 
       ChecksumError,
     );
     await assert.rejects(stat(file));
-    await assert.rejects(stat(`${file}.tmp`));
+    assert.deepEqual(await readdir(dir), []);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
 test("ensureFile replaces a corrupted existing file", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "ladobe-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "ladope-core-"));
   try {
     const file = path.join(dir, "x.txt");
     await writeFile(file, "damaged");
@@ -86,4 +87,18 @@ test("ensureFile replaces a corrupted existing file", async () => {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("withMavenSha1 fills a missing Fabric SHA-1 from the Maven .sha1 file and refuses a bad one", async () => {
+  const lib = { key: "net.fabricmc:x", name: "net.fabricmc:x:1", path: "net/fabricmc/x/1/x-1.jar", url: "https://maven.fabricmc.net/net/fabricmc/x/1/x-1.jar", sha1: null };
+  const seen: string[] = [];
+  const ok: FetchLike = async (url) => {
+    seen.push(url);
+    return { ok: true, status: 200, arrayBuffer: async () => enc(`${ABC_SHA1.toUpperCase()}  x-1.jar\n`).buffer as ArrayBuffer };
+  };
+  const [filled] = await withMavenSha1([lib], { fetch: ok, sleep: noSleep });
+  assert.equal(filled.sha1, ABC_SHA1);
+  assert.deepEqual(seen, [`${lib.url}.sha1`]);
+  const bad: FetchLike = async () => ({ ok: true, status: 200, arrayBuffer: async () => enc("<html>").buffer as ArrayBuffer });
+  await assert.rejects(withMavenSha1([lib], { fetch: bad, sleep: noSleep }), /no usable SHA-1/);
 });

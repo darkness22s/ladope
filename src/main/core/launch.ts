@@ -30,7 +30,7 @@ export interface GameFailed {
 }
 
 /**
- * Starts the game process. Its stdout and stderr go to `<gameDir>/logs/ladobe-launch.log`.
+ * Starts the game process. Its stdout and stderr go to `<gameDir>/logs/ladope-launch.log`.
  * Emits `started` once the OS reports the spawn, `exited` when the process ends (with the time), or
  * `failed` if it cannot start. Returns the child process.
  */
@@ -41,7 +41,7 @@ export function spawnGame(
   const now = opts.now ?? Date.now;
   const logDir = path.join(opts.gameDir, "logs");
   mkdirSync(logDir, { recursive: true });
-  const fd = openSync(path.join(logDir, "ladobe-launch.log"), "w");
+  const fd = openSync(path.join(logDir, "ladope-launch.log"), "w");
 
   let child: ChildProcess;
   try {

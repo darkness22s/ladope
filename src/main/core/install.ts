@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 import { type FabricProfile, FABRIC_MAVEN_URL, parseFabricProfile } from "./fabric";
 import { dedupeLibraries } from "./commandLine";
-import { type DownloadDeps, ensureAll, ensureFile, getJson } from "./download";
+import { type DownloadDeps, ensureAll, ensureFile, getBytes, getJson } from "./download";
 import {
   ASSET_BASE_URL,
   findVersionEntry,
@@ -43,6 +43,21 @@ export interface InstallOptions {
 export const fabricProfileUrl = (): string =>
   `https://meta.fabricmc.net/v2/versions/loader/${MC_VERSION}/${FABRIC_LOADER_VERSION}/profile/json`;
 
+/**
+ * A Fabric profile may leave out a library's SHA-1. Maven publishes one next to every jar (`<jar>.sha1`),
+ * so it is read from there and every jar is still checked. A library with no hash at all is refused.
+ */
+export async function withMavenSha1(libs: LibraryFile[], deps: DownloadDeps): Promise<LibraryFile[]> {
+  return Promise.all(
+    libs.map(async (lib) => {
+      if (lib.sha1 !== null) return lib;
+      const text = (await getBytes(`${lib.url}.sha1`, deps)).toString("utf8").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+      if (!/^[0-9a-f]{40}$/.test(text)) throw new Error(`no usable SHA-1 for ${lib.name}`);
+      return { ...lib, sha1: text };
+    }),
+  );
+}
+
 /** Downloads and checks everything needed to start Minecraft 1.21.11 with Fabric 0.20.1. */
 export async function installGame(opts: InstallOptions): Promise<Installation> {
   const { cache, deps, progress } = opts;
@@ -59,7 +74,7 @@ export async function installGame(opts: InstallOptions): Promise<Installation> {
   // 3. Fabric profile and its libraries. Fabric wins over vanilla for the same artifact.
   const fabricJson = await getJson(opts.fabricProfileUrl ?? fabricProfileUrl(), deps);
   const fabric = parseFabricProfile(fabricJson, FABRIC_MAVEN_URL);
-  const libraries = dedupeLibraries(fabric.libraries, version.libraries);
+  const libraries = await withMavenSha1(dedupeLibraries(fabric.libraries, version.libraries), deps);
   await ensureAll(
     libraries.map((lib) => ({ url: lib.url, path: path.join(cache.libraries, ...lib.path.split("/")), sha1: lib.sha1 })),
     deps,

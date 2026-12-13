@@ -3,9 +3,12 @@ import * as path from "node:path";
 export const MC_VERSION = "1.21.11";
 export const FABRIC_LOADER_VERSION = "0.20.1";
 /** Folder under %APPDATA% that holds every cache file. The repo never receives these. */
-export const APP_DIR_NAME = "Ladobe";
+export const APP_DIR_NAME = "Ladope";
 
-/** Cache layout under `<appData>\Ladobe\`. Shared by every instance. */
+/**
+ * Cache layout under `<appData>\Ladope\minecraft\`. Shared by every instance, and the same layout and folder
+ * the existing launcher in electron/ uses, so the two never download the same files twice.
+ */
 export interface CachePaths {
   root: string;
   versionDir: string;
@@ -21,18 +24,19 @@ export interface CachePaths {
 
 export function cachePaths(appDataDir: string): CachePaths {
   const root = path.join(appDataDir, APP_DIR_NAME);
-  const versionDir = path.join(root, "versions", MC_VERSION);
+  const cache = path.join(root, "minecraft");
+  const versionDir = path.join(cache, "versions", MC_VERSION);
   return {
     root,
     versionDir,
     versionJson: path.join(versionDir, `${MC_VERSION}.json`),
     clientJar: path.join(versionDir, `${MC_VERSION}.jar`),
-    libraries: path.join(root, "libraries"),
-    assetsIndexes: path.join(root, "assets", "indexes"),
-    assetsObjects: path.join(root, "assets", "objects"),
-    logConfigs: path.join(root, "assets", "log_configs"),
-    runtimeRoot: path.join(root, "runtime"),
-    natives: path.join(root, "natives", MC_VERSION),
+    libraries: path.join(cache, "libraries"),
+    assetsIndexes: path.join(cache, "assets", "indexes"),
+    assetsObjects: path.join(cache, "assets", "objects"),
+    logConfigs: path.join(cache, "assets", "log_configs"),
+    runtimeRoot: path.join(cache, "runtime"),
+    natives: path.join(cache, "natives", MC_VERSION),
   };
 }
 

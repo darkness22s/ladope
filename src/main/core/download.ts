@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-export const USER_AGENT = "Ladobe/0.1 (desktop launcher)";
+export const USER_AGENT = "Ladope/0.1 (desktop launcher)";
 
 /** The subset of `fetch` the core needs. Injected so tests never touch the network. */
 export type FetchLike = (url: string) => Promise<{
@@ -83,12 +83,20 @@ export async function getJson(url: string, deps: DownloadDeps): Promise<unknown>
   }
 }
 
-/** Writes to `<file>.tmp`, then renames over `file`. A crash leaves the old file intact. */
+/**
+ * Writes to a uniquely named temp file beside `file`, then renames it over `file`. A crash leaves the old
+ * file intact, and two writers of the same path never share (and clobber) one temp file.
+ */
 export async function writeAtomic(file: string, bytes: Uint8Array): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  await fs.writeFile(tmp, bytes);
-  await fs.rename(tmp, file);
+  const tmp = `${file}.${randomBytes(6).toString("hex")}.tmp`;
+  try {
+    await fs.writeFile(tmp, bytes, { flag: "wx" });
+    await fs.rename(tmp, file);
+  } catch (err) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined);
+    throw err;
+  }
 }
 
 async function existingMatches(file: string, sha1: string | null): Promise<boolean> {
@@ -113,13 +121,20 @@ export async function ensureFile(job: DownloadJob, deps: DownloadDeps): Promise<
   return true;
 }
 
-/** Runs ensureFile over every job with a fixed number of workers. Stops at the first error. */
+/**
+ * Runs ensureFile over every job with a fixed number of workers. Stops at the first error.
+ * Jobs for the same path are run once: the asset index lists many names that share one object,
+ * and two workers writing one file at the same time fail on Windows.
+ */
 export async function ensureAll(
-  jobs: DownloadJob[],
+  allJobs: DownloadJob[],
   deps: DownloadDeps,
   progress: ProgressFn,
   workers = 8,
 ): Promise<void> {
+  const byPath = new Map<string, DownloadJob>();
+  for (const job of allJobs) if (!byPath.has(job.path)) byPath.set(job.path, job);
+  const jobs = [...byPath.values()];
   let next = 0;
   let done = 0;
   let failure: unknown = null;

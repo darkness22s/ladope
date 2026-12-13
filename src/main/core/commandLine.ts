@@ -6,7 +6,7 @@ import type { Argument, LibraryFile, VersionInfo } from "./manifest";
 import { rulesAllow, WINDOWS_X64 } from "./rules";
 
 export const MIN_MEMORY_MB = 512;
-export const LAUNCHER_NAME = "Ladobe";
+export const LAUNCHER_NAME = "Ladope";
 export const LAUNCHER_VERSION = "0.1.0";
 
 export interface CommandInput {

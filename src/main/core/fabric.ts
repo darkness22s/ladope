@@ -12,7 +12,7 @@ export interface FabricProfile {
 
 /**
  * Reads the Fabric profile JSON from meta.fabricmc.net. Fabric libraries have their own base URL.
- * The profile usually gives no SHA-1 for them; when it gives none, that jar is not checked by SHA-1.
+ * When the profile gives no SHA-1, install.ts reads it from the jar's `.sha1` file on the Maven server.
  */
 export function parseFabricProfile(json: unknown, base = FABRIC_MAVEN_URL): FabricProfile {
   if (typeof json !== "object" || json === null) throw new Error("Fabric profile is not an object");

@@ -28,7 +28,7 @@ export function assertSha512(bytes: Uint8Array, expected: string): void {
 
 /** Accepts a plain `.jar` file name. Anything with a path part, a drive, or `..` is refused. */
 export function jarFileName(name: string): string {
-  const unsafe = name !== path.basename(name) || /[\/:\0]/.test(name) || name.includes("..") || name.startsWith(".");
+  const unsafe = name !== path.basename(name) || /[\\/:\0]/.test(name) || name.includes("..") || name.startsWith(".");
   if (unsafe || !/\.jar$/i.test(name)) throw new Error(`Refusing unsafe mod file name: ${name}`);
   return name;
 }

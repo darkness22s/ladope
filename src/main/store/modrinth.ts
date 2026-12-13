@@ -1,7 +1,7 @@
 // Modrinth API v2 client. Every request passes the rate limiter, and HTTP 429 is retried with backoff.
 
 import { TtlCache } from "./cache";
-import { type HttpGet, parseRetryAfter, RateLimiter, sleep } from "./http";
+import { type HttpGet, parseRateLimitReset, parseRetryAfter, RateLimiter, sleep } from "./http";
 import { MC_VERSION, MOD_LOADER, type ModDependency, type ModFile, type ModProject, type ModVersion, type SearchHit, type SearchPage, type VersionType } from "./types";
 
 export const API_BASE = "https://api.modrinth.com/v2";
@@ -24,6 +24,8 @@ export class ModrinthError extends Error {
 /** Anything that can list the Fabric 1.21.11 versions of a project. The dependency planner uses this. */
 export interface VersionSource {
   getVersions(projectId: string): Promise<ModVersion[]>;
+  /** One version by id. Used when a dependency names only a version, to find its project. */
+  getVersion(versionId: string): Promise<ModVersion>;
 }
 
 export interface ModrinthClientOptions {
@@ -86,6 +88,12 @@ export class ModrinthClient implements VersionSource {
     return versions;
   }
 
+  /** One version by id (`GET /v2/version/{id}`). */
+  async getVersion(versionId: string): Promise<ModVersion> {
+    assertId(versionId);
+    return parseVersion(await this.request(`/version/${versionId}`));
+  }
+
   /** Titles for many projects. Sent in batches of 100, one request per batch. */
   async getProjects(ids: string[]): Promise<ModProject[]> {
     const unique = [...new Set(ids)];
@@ -104,7 +112,10 @@ export class ModrinthClient implements VersionSource {
     return out;
   }
 
-  /** GET with rate limiting. On 429 it waits Retry-After (or doubles a delay) and retries. */
+  /**
+   * GET with rate limiting. On 429 it waits Retry-After, else Modrinth's X-Ratelimit-Reset, else a doubling
+   * delay, and retries.
+   */
   private async request(pathAndQuery: string): Promise<unknown> {
     const url = API_BASE + pathAndQuery;
     for (let attempt = 0; ; attempt++) {
@@ -112,7 +123,10 @@ export class ModrinthClient implements VersionSource {
       const res = await this.http(url, { "User-Agent": USER_AGENT, Accept: "application/json" });
       if (res.status === 429) {
         if (attempt >= this.maxRetries) throw new ModrinthError(429, "Modrinth rate limit still in force after retries");
-        const delay = parseRetryAfter(res.headers.get("retry-after"), this.now()) ?? Math.min(60_000, 1000 * 2 ** attempt);
+        const delay =
+          parseRetryAfter(res.headers.get("retry-after"), this.now()) ??
+          parseRateLimitReset(res.headers.get("x-ratelimit-reset")) ??
+          Math.min(60_000, 1000 * 2 ** attempt);
         await this.wait(delay);
         continue;
       }

@@ -40,6 +40,12 @@ export class RateLimiter {
   }
 }
 
+/** Reads Modrinth's X-Ratelimit-Reset (seconds until the window resets). Null when missing or unusable. */
+export function parseRateLimitReset(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value.trim())) return null;
+  return Number(value.trim()) * 1000;
+}
+
 /** Reads Retry-After as seconds or as an HTTP date. Returns null when it is missing or unusable. */
 export function parseRetryAfter(value: string | null, now: number): number | null {
   if (value === null) return null;

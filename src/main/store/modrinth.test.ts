@@ -53,6 +53,18 @@ test("a 429 waits for Retry-After, then retries and succeeds", async () => {
   assert.deepEqual(waits, [7000]);
 });
 
+test("a 429 with only X-Ratelimit-Reset waits for the reset", async () => {
+  const waits: number[] = [];
+  let calls = 0;
+  const http: HttpGet = async () => {
+    calls += 1;
+    return calls === 1 ? response(429, {}, { "x-ratelimit-reset": "12" }) : response(200, [VERSION_JSON]);
+  };
+  const client = new ModrinthClient({ http, wait: async (ms) => void waits.push(ms) });
+  await client.getVersions("p1");
+  assert.deepEqual(waits, [12000]);
+});
+
 test("a 429 without Retry-After backs off exponentially, then gives up", async () => {
   const waits: number[] = [];
   const http: HttpGet = async () => response(429);

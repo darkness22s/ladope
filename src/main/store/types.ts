@@ -72,13 +72,21 @@ export interface InstanceSettings {
   javaPath: string | null;
 }
 
-/** Shape of instances/<id>/instance.json. */
+/**
+ * Shape of instances/<id>/instance.json. The launcher in electron/ reads the same file (electron/types.ts
+ * `Instance`): it needs `name` and `createdAt`, and derives its total from `playtimeByDay`. Both are kept here.
+ * Keys this module does not know are kept as they are on every write.
+ */
 export interface InstanceFile {
   id: string;
   name: string;
+  createdAt: string;
   mcVersion: string;
   loader: string;
+  /** Total seconds played. Never less than the sum of `playtimeByDay`. */
   playtimeSeconds: number;
+  /** Seconds played per local day, keyed "YYYY-MM-DD". Feeds the playtime chart. */
+  playtimeByDay: Record<string, number>;
   /** ISO time of the last session start or playtime flush. Null if never played. */
   lastPlayed: string | null;
   settings: InstanceSettings;

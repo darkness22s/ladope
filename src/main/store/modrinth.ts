@@ -44,6 +44,8 @@ export class ModrinthClient implements VersionSource {
   private readonly maxRetries: number;
   private readonly searchCache: TtlCache<SearchPage>;
   private readonly versionCache: TtlCache<ModVersion[]>;
+  /** A file hash always names the same version, so lookups are kept for the session. */
+  private readonly hashCache = new Map<string, ModVersion | null>();
 
   constructor(options: ModrinthClientOptions) {
     this.http = options.http;
@@ -92,6 +94,25 @@ export class ModrinthClient implements VersionSource {
   async getVersion(versionId: string): Promise<ModVersion> {
     assertId(versionId);
     return parseVersion(await this.request(`/version/${versionId}`));
+  }
+
+  /**
+   * The version a file belongs to, by SHA-512 (`GET /v2/version_file/{hash}`). Null when Modrinth does not
+   * know the file. Used to recognise jars that are in the mods folder but not in instance.json.
+   */
+  async versionByHash(sha512: string): Promise<ModVersion | null> {
+    const hash = sha512.toLowerCase();
+    if (!/^[0-9a-f]{128}$/.test(hash)) throw new Error("Invalid SHA-512");
+    if (this.hashCache.has(hash)) return this.hashCache.get(hash) ?? null;
+    let found: ModVersion | null;
+    try {
+      found = parseVersion(await this.request(`/version_file/${hash}?algorithm=sha512`));
+    } catch (err) {
+      if (!(err instanceof ModrinthError && err.status === 404)) throw err;
+      found = null;
+    }
+    this.hashCache.set(hash, found);
+    return found;
   }
 
   /** Titles for many projects. Sent in batches of 100, one request per batch. */

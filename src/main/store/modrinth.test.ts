@@ -136,3 +136,20 @@ test("parseRetryAfter reads seconds and HTTP dates, and rejects junk", () => {
   assert.equal(parseRetryAfter("soon", 0), null);
   assert.equal(parseRetryAfter(new Date(10_000).toUTCString(), 0), 10_000);
 });
+
+test("versionByHash finds a jar's version, returns null for an unknown file, and asks once per hash", async () => {
+  const known = "a".repeat(128);
+  const unknown = "b".repeat(128);
+  const urls: string[] = [];
+  const http: HttpGet = async (url) => {
+    urls.push(url);
+    return url.includes(known) ? response(200, VERSION_JSON) : response(404);
+  };
+  const client = new ModrinthClient({ http, wait: async () => undefined });
+  assert.equal((await client.versionByHash(known))?.projectId, VERSION_JSON.project_id);
+  assert.equal(await client.versionByHash(unknown), null);
+  await client.versionByHash(known.toUpperCase());
+  assert.equal(urls.length, 2);
+  assert.ok(urls[0].endsWith(`/version_file/${known}?algorithm=sha512`));
+  await assert.rejects(client.versionByHash("../x"), /Invalid SHA-512/);
+});

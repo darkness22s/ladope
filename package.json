@@ -7,7 +7,7 @@
   "main": "build/electron/main.js",
   "scripts": {
     "build:ui": "vite build",
-    "test:store": "tsc -p tsconfig.store.json && node --test build/store/download.test.js build/store/modrinth.test.js build/store/plan.test.js",
+    "test:store": "tsc -p tsconfig.store.json && node --test build/store/download.test.js build/store/modrinth.test.js build/store/plan.test.js build/store/playtime.test.js build/store/store.test.js",
     "build:electron": "tsc -p tsconfig.electron.json",
     "build": "tsc --noEmit -p tsconfig.json && npm run build:ui && npm run build:electron",
     "test": "npm run build:electron && node --test build/electron/download.test.js build/electron/pack.test.js build/electron/natives.test.js build/electron/playtime.test.js && npm run test:core --if-present && npm run test:store --if-present && npm run test:pack --if-present",

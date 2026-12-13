@@ -36,6 +36,11 @@ function source(map: Record<string, ModVersion[]>): VersionSource & { calls: str
       calls.push(projectId);
       return map[projectId] ?? [];
     },
+    async getVersion(versionId: string) {
+      const found = Object.values(map).flat().find((v) => v.id === versionId);
+      if (!found) throw new Error(`no version ${versionId}`);
+      return found;
+    },
   };
 }
 
@@ -158,12 +163,29 @@ test("a dependency cycle terminates and each project is fetched once", async () 
   assert.deepEqual(src.calls.sort(), ["a", "b"]);
 });
 
-test("embedded and version-only dependencies are ignored", async () => {
-  const src = source({
-    root: [version("root", { deps: [dep("bundled", "embedded"), { projectId: null, versionId: "v1", dependencyType: "required" }] })],
-  });
+test("embedded dependencies are ignored", async () => {
+  const src = source({ root: [version("root", { deps: [dep("bundled", "embedded")] })] });
   const plan = await planInstall(src, { projectId: "root", installed: [] });
   assert.deepEqual(plan.blockers, []);
   assert.deepEqual(plan.dependencies, []);
   assert.deepEqual(plan.optional, []);
+});
+
+test("a required dependency named only by version id is resolved to its project and installed", async () => {
+  const src = source({
+    root: [version("root", { deps: [{ projectId: null, versionId: "lib-v1", dependencyType: "required" }] })],
+    lib: [version("lib", { hash: 1 })],
+  });
+  const plan = await planInstall(src, { projectId: "root", installed: [] });
+  assert.deepEqual(plan.blockers, []);
+  assert.deepEqual(plan.dependencies.map((d) => d.projectId), ["lib"]);
+});
+
+test("an incompatible dependency named only by version id still blocks", async () => {
+  const src = source({
+    root: [version("root", { deps: [{ projectId: null, versionId: "bad-v1", dependencyType: "incompatible" }] })],
+    bad: [version("bad", { hash: 1 })],
+  });
+  const plan = await planInstall(src, { projectId: "root", installed: [installed("bad")] });
+  assert.deepEqual(plan.blockers, [{ kind: "conflict", a: "root", b: "bad" }]);
 });

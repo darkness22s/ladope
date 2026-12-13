@@ -3,6 +3,7 @@
 //   optional:     offered to the user; installed only if their project id is in `include`
 //   incompatible: blocks the install if the conflicting project is installed or planned
 //   embedded:     ignored
+// A dependency that names only a version id is looked up once to find its project, then treated as above.
 // A mod already present is skipped, matched by project id or by the SHA-512 of its file.
 
 import type { InstalledMod, ModFile, ModVersion } from "./types";
@@ -107,6 +108,10 @@ export async function planInstall(source: VersionSource, req: PlanRequest): Prom
   while (queue.length > 0) {
     const mod = queue.shift()!;
     for (const dep of mod.version.dependencies) {
+      if (dep.projectId === null && dep.versionId !== null && dep.dependencyType !== "embedded") {
+        // Filled in on the version itself, so the incompatibility check below and the instance record see it.
+        dep.projectId = (await source.getVersion(dep.versionId)).projectId;
+      }
       const pid = dep.projectId;
       if (pid === null) continue;
       const wanted = dep.dependencyType === "required" || (dep.dependencyType === "optional" && include.has(pid));

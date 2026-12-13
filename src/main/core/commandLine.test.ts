@@ -69,6 +69,7 @@ const BASE = {
   logConfigPath: null,
   session,
   maxMemoryMb: 4096,
+  fabric: null,
 };
 
 test("dedupeLibraries keeps Fabric's copy and drops the vanilla duplicate", () => {
